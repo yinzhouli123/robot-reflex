@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f4f7ff" />
+    <title>机械臂够得着吗？ · Robot Reflex 反射弧</title>
+    <link href="lab.css" rel="stylesheet" />
+    <link rel="icon" type="image/svg+xml" href="lab-mark.svg" />
+  </head>
+  <body>
+    <header>
+      <div class="word">
+        <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+          <rect width="48" height="48" rx="13" fill="#1651ed" />
+          <g
+            stroke="#fff"
+            stroke-width="5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            fill="none"
+          >
+            <path
+              d="M11 25v-4a10.5 10.5 0 0 1 10.5-10.5H26a7.6 7.6 0 1 1 0 15.2h-4L32 36"
+            />
+            <circle cx="32" cy="36" r="4.5" fill="#1651ed" stroke-width="2.8" />
+            <circle cx="11" cy="35" r="4.1" fill="#9eeaff" stroke="none" />
+            <path d="M21 17v2m6-2v2" stroke="#9eeaff" stroke-width="3" />
+          </g>
+        </svg>
+        <div>
+          <div><b lang="en">Robot Reflex</b> <strong>反射弧</strong></div>
+          <small>机器人概念直觉训练器</small>
+        </div>
+      </div>
+      <a href="./#explore" class="shelf"
+        >场景词本<svg
+          aria-hidden="true"
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="2"
+          fill="none"
+        >
+          <path d="M4 12h16m-7-7 7 7-7 7" /></svg
+      ></a>
+    </header>
+    <main>
+      <p class="motto">把工程原理，练成条件反射。</p>
+      <div class="stage">
+        <div class="intro">
+          <div class="line">
+            <b id="phase">动手实验</b><i></i><span id="count">1 / 2</span>
+          </div>
+          <h1 id="question" tabindex="-1">
+            杯子离底座只有 <em>5 cm</em>，<br />机械臂够得到杯心吗？
+          </h1>
+          <p id="rules">两个关节都能在平面内自由转动，忽略厚度。</p>
+        </div>
+        <section class="bench">
+          <div class="legend">
+            <span><i></i>长臂 <b id="size-a">30 cm</b></span
+            ><span><i></i>短臂 <b id="size-b">20 cm</b></span
+            ><span>俯视图</span>
+          </div>
+          <svg
+            id="scene"
+            viewBox="0 0 360 256"
+            role="img"
+            aria-label="机械臂和杯子初始位置，杯心离底座转轴 5 厘米"
+          >
+            <defs>
+              <linearGradient id="royal" x1="0" y1="0" x2=".06" y2="1">
+                <stop stop-color="#99beff" />
+                <stop offset=".12" stop-color="#437fff" />
+                <stop offset=".65" stop-color="#2352ed" />
+                <stop offset=".88" stop-color="#1436b6" />
+                <stop offset="1" stop-color="#0d2c89" />
+              </linearGradient>
+              <linearGradient id="zinc" x1=".45" y1="0" x2=".59" y2="1">
+                <stop stop-color="#e9f3ff" />
+                <stop offset=".3" stop-color="#fff" />
+                <stop offset=".72" stop-color="#c8d6eb" />
+                <stop offset="1" stop-color="#8f9fc3" />
+              </linearGradient>
+              <radialGradient id="hub" cx=".4" cy=".25" r=".8">
+                <stop stop-color="#467bfb" />
+                <stop offset=".8" stop-color="#184cda" />
+                <stop offset="1" stop-color="#0b2a93" />
+              </radialGradient>
+              <radialGradient id="coffee" cx=".35" cy=".28" r=".68">
+                <stop stop-color="#ffc363" />
+                <stop offset="1" stop-color="#ec4c00" />
+              </radialGradient>
+              <pattern
+                id="dots"
+                width="14"
+                height="14"
+                patternUnits="userSpaceOnUse"
+              >
+                <circle cx="2" cy="2" r=".72" fill="#3664a6" opacity=".26" />
+              </pattern>
+              <pattern
+                id="major"
+                width="70"
+                height="70"
+                patternUnits="userSpaceOnUse"
+              >
+                <path
+                  d="M70 0H0V70"
+                  stroke="#a7c1e4"
+                  opacity=".37"
+                  stroke-width=".8"
+                  fill="none"
+                />
+              </pattern>
+              <pattern
+                id="ruler"
+                width="20"
+                height="8"
+                patternUnits="userSpaceOnUse"
+              >
+                <path
+                  d="M0 0v7m5-7v3m5-3v4m5-4v3"
+                  stroke="#809ed6"
+                  stroke-width=".9"
+                />
+              </pattern>
+              <filter id="lift" x="-40%" y="-55%" width="190%" height="240%">
+                <feDropShadow
+                  dx="1.5"
+                  dy="4"
+                  stdDeviation="3"
+                  flood-color="#204089"
+                  flood-opacity=".22"
+                />
+              </filter>
+              <g id="pivot">
+                <circle r="19.8" fill="#142554" />
+                <circle r="18.5" fill="url(#zinc)" stroke="#92a4cd" />
+                <circle
+                  r="15.5"
+                  fill="url(#hub)"
+                  stroke="#fff"
+                  stroke-width="1.1"
+                />
+                <circle
+                  transform="rotate(0) translate(0 -12)"
+                  r="1.15"
+                  fill="#b2d4ff"
+                  stroke="#143a90"
+                  stroke-width=".4"
+                />
+                <circle
+                  transform="rotate(60) translate(0 -12)"
+                  r="1.15"
+                  fill="#b2d4ff"
+                  stroke="#143a90"
+                  stroke-width=".4"
+                />
+                <circle
+                  transform="rotate(120) translate(0 -12)"
+                  r="1.15"
+                  fill="#b2d4ff"
+                  stroke="#143a90"
+                  stroke-width=".4"
+                />
+                <circle
+                  transform="rotate(180) translate(0 -12)"
+                  r="1.15"
+                  fill="#b2d4ff"
+                  stroke="#143a90"
+                  stroke-width=".4"
+                />
+                <circle
+                  transform="rotate(240) translate(0 -12)"
+                  r="1.15"
+                  fill="#b2d4ff"
+                  stroke="#143a90"
+                  stroke-width=".4"
+                />
+                <circle
+                  transform="rotate(300) translate(0 -12)"
+                  r="1.15"
+                  fill="#b2d4ff"
+                  stroke="#143a90"
+                  stroke-width=".4"
+                />
+                <circle
+                  r="8.5"
+                  fill="#142e70"
+                  stroke="#b1d7ff"
+                  stroke-width="1.1"
+                />
+                <circle
+                  r="6.4"
+                  fill="url(#zinc)"
+                  stroke="#fff"
+                  stroke-width=".9"
+                />
+                <path d="M-2-2.8H2L3.3 0 2 2.8h-4L-3.3 0Z" fill="#3a4f7c" />
+              </g>
+              <g id="mount">
+                <rect
+                  x="-17"
+                  y="-17"
+                  height="34"
+                  width="34"
+                  rx="6"
+                  fill="#183b8c"
+                  stroke="#061d50"
+                />
+                <path
+                  d="M-13-13h26v26h-26Z"
+                  stroke="#6796ff"
+                  stroke-width="4"
+                  fill="none"
+                />
+                <circle
+                  transform="rotate(0)"
+                  cx="13.5"
+                  cy="13.5"
+                  r="1.6"
+                  fill="#cce0ff"
+                  stroke="#132754"
+                  stroke-width=".8"
+                />
+                <circle
+                  transform="rotate(90)"
+                  cx="13.5"
+                  cy="13.5"
+                  r="1.6"
+                  fill="#cce0ff"
+                  stroke="#132754"
+                  stroke-width=".8"
+                />
+                <circle
+                  transform="rotate(180)"
+                  cx="13.5"
+                  cy="13.5"
+                  r="1.6"
+                  fill="#cce0ff"
+                  stroke="#132754"
+                  stroke-width=".8"
+                />
+                <circle
+                  transform="rotate(270)"
+                  cx="13.5"
+                  cy="13.5"
+                  r="1.6"
+                  fill="#cce0ff"
+                  stroke="#132754"
+                  stroke-width=".8"
+                />
+              </g>
+              <g id="targetCup">
+                <path
+                  d="M6-3h5a3.2 3.2 0 0 1 0 6H6"
+                  stroke="#df4a0f"
+                  stroke-width="2.3"
+                  fill="none"
+                />
+                <circle
+                  r="9.7"
+                  fill="#ff752e"
+                  stroke="#be3a04"
+                  stroke-width=".9"
+                />
+                <circle
+                  r="7.8"
+                  stroke="#fff5ce"
+                  stroke-width="2.1"
+                  fill="url(#coffee)"
+                />
+                <path d="M0-4v8m-4-4h8" stroke="#fff" stroke-width="1.5" />
+              </g>
+              <g id="wrist">
+                <path
+                  d="M-23-11h10l8 6v10l-8 6h-10Z"
+                  fill="#162d61"
+                  stroke="#122654"
+                />
+                <path d="M-17-5v10m4-8v6" stroke="#83bdfc" stroke-width="2" />
+                <path
+                  d="M-8-4 0-9h7m-15 13 8 5h7"
+                  stroke="#11235b"
+                  fill="none"
+                  stroke-width="4.2"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M2-9h5M2 9h5"
+                  stroke="#4276fd"
+                  stroke-width="3.3"
+                  stroke-linecap="round"
+                />
+                <circle r="2.1" fill="#144adf" />
+              </g>
+            </defs>
+            <rect width="360" height="256" fill="url(#dots)" />
+            <rect width="360" height="256" fill="url(#major)" />
+            <g
+              stroke="#8eaed6"
+              fill="none"
+              stroke-width="1"
+              stroke-dasharray="3 4"
+            >
+              <path d="M40 22V218M22 184H338" />
+              <path d="M40 34a150 150 0 0 1 150 150" id="orbit" />
+            </g>
+            <path
+              id="trail"
+              stroke="#4076db"
+              stroke-dasharray="4 6"
+              stroke-linecap="round"
+              fill="none"
+            />
+            <g id="arms" filter="url(#lift)">
+              <use href="#mount" transform="translate(40 184) scale(.7)" />
+              <g id="shoulder">
+                <g id="long">
+                  <g stroke-linejoin="round" stroke-linecap="round">
+                    <path
+                      d="M-4-14H114L132-10H146v21H132l-16 4H-4Z"
+                      fill="#132957"
+                      stroke="#163476"
+                      stroke-width="1.8"
+                    />
+                    <path
+                      d="M0-15.3H112L132-11.5H140v21H132l-20 4H0Z"
+                      fill="url(#royal)"
+                      stroke="#183f9b"
+                      stroke-width="1"
+                    />
+                    <rect
+                      x="18"
+                      y="-10"
+                      height="17"
+                      width="104"
+                      rx="7"
+                      fill="#0e3eb3"
+                      stroke="#7ca8ff"
+                      stroke-width=".9"
+                    />
+                    <rect
+                      x="21"
+                      y="-8.6"
+                      height="15"
+                      width="97"
+                      rx="6"
+                      fill="url(#zinc)"
+                    />
+                    <path d="M25-5h90" stroke="#fff" stroke-width="1.5" />
+                    <path
+                      d="M32-1H84"
+                      stroke="#3867d5"
+                      stroke-width="2"
+                      opacity=".8"
+                    />
+                    <path
+                      d="M94-4l3 6m2-6 3 6m2-6 3 6"
+                      stroke="#254ab5"
+                      stroke-width="1.8"
+                    />
+                    <circle cx="113" cy="-1" r="2" fill="#314b71" />
+                    <path d="M29 10.7h77" stroke="#1640b5" stroke-width="1.4" />
+                  </g>
+                </g>
+              </g>
+              <g id="elbow">
+                <g id="short">
+                  <g stroke-linejoin="round" stroke-linecap="round">
+                    <path
+                      d="M-4-14H58L76-10H96v21H76l-16 4H-4Z"
+                      fill="#132957"
+                      stroke="#163476"
+                      stroke-width="1.8"
+                    />
+                    <path
+                      d="M0-15.3H56L76-11.5H90v21H76l-20 4H0Z"
+                      fill="url(#zinc)"
+                      stroke="#7188b6"
+                      stroke-width="1"
+                    />
+                    <rect
+                      x="18"
+                      y="-10"
+                      height="17"
+                      width="48"
+                      rx="7"
+                      fill="#b6c9e8"
+                      stroke="#f5fcff"
+                      stroke-width=".9"
+                    />
+                    <rect
+                      x="21"
+                      y="-8.6"
+                      height="15"
+                      width="41"
+                      rx="6"
+                      fill="url(#zinc)"
+                    />
+                    <path d="M25-5h34" stroke="#fff" stroke-width="1.5" />
+                    <path
+                      d="M32-1H28"
+                      stroke="#768bbc"
+                      stroke-width="2"
+                      opacity=".8"
+                    />
+                    <path
+                      d="M38-4l3 6m2-6 3 6m2-6 3 6"
+                      stroke="#254ab5"
+                      stroke-width="1.8"
+                    />
+                    <circle cx="57" cy="-1" r="2" fill="#314b71" />
+                    <path d="M29 10.7h21" stroke="#657da8" stroke-width="1.4" />
+                  </g>
+                </g>
+              </g>
+              <use href="#pivot" transform="translate(40 184) scale(.68)" />
+              <use href="#pivot" id="joint" />
+              <use href="#wrist" id="wristTip" />
+            </g>
+            <g id="gap">
+              <path
+                stroke="#dc581f"
+                stroke-width="2.5"
+                stroke-dasharray="3 3"
+                id="gap-line"
+              />
+            </g>
+            <g id="cup" transform="translate(65 184)">
+              <circle r="24" fill="transparent" />
+              <circle
+                r="15"
+                stroke="#df571c"
+                stroke-dasharray="3 4"
+                fill="#ff8742"
+                fill-opacity=".07"
+              />
+              <use href="#targetCup" />
+            </g>
+            <g stroke="#b94710" stroke-width="1.3" fill="none" id="dim">
+              <path id="distance-line" />
+            </g>
+            <text
+              y="234"
+              x="52"
+              font-size="15"
+              text-anchor="middle"
+              font-weight="650"
+              fill="#aa380a"
+              id="distance-text"
+            >
+              5 cm
+            </text>
+            <g id="cue">
+              <path d="M77 187h21l14-14h12" stroke="#b94710" fill="none" />
+              <text x="129" y="178" font-size="14" fill="#913713">杯心</text>
+            </g>
+            <g id="hand">
+              <circle r="4" fill="#112879" stroke="#fff" stroke-width="2" />
+            </g>
+            <g id="contact" fill="none" stroke="#1856eb" stroke-width="2">
+              <circle r="18" />
+              <circle r="21" opacity=".35" />
+            </g>
+          </svg>
+          <div id="slider" hidden>
+            <div class="slider-label">
+              <label for="offset">移动杯子</label
+              ><b id="report" role="status"></b>
+            </div>
+            <div class="slider-line">
+              <button id="down" aria-label="移近一厘米">−</button
+              ><input
+                type="range"
+                min="0"
+                max="55"
+                value="5"
+                id="offset"
+                aria-label="杯心距底座转轴的距离，单位厘米"
+              /><button id="up" aria-label="移远一厘米">＋</button>
+            </div>
+            <div class="values" aria-hidden="true">
+              <span>0</span><span>55 cm</span>
+            </div>
+          </div>
+        </section>
+        <div class="console">
+          <form id="choose">
+            <div class="options" role="group" aria-labelledby="question">
+              <button data-value="yes" type="button" aria-pressed="false">
+                <i></i>够得到</button
+              ><button type="button" data-value="no" aria-pressed="false">
+                <i></i>够不到
+              </button>
+            </div>
+            <button type="submit" id="confirm" disabled class="primary">
+              验证猜想 <span aria-hidden="true">→</span>
+            </button>
+          </form>
+          <div id="answer" hidden>
+            <p id="outcome" tabindex="-1"></p>
+            <details id="learn">
+              <summary>为什么？</summary>
+              <p id="why"></p>
+              <p>遇到逆运动学求解失败，先查距离，再查关节限制和障碍物。</p>
+            </details>
+            <button type="button" class="primary" id="transfer">
+              换一组杆长 <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script src="lab.mjs" type="module"></script>
+  </body>
+</html>

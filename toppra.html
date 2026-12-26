@@ -1,0 +1,930 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#184fd7" />
+    <title>同一条滑轨，最快几秒？ · Robot Reflex 反射弧</title>
+    <script>
+      if (location.hash === "#poster")
+        document.documentElement.className = "poster";
+    </script>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --paper: #f2f6fd;
+        --ink: #112749;
+        --sub: #516685;
+        --edge: #d6e0f1;
+        --accent: #184fd7;
+        --strong: #153eaf;
+        --aqua: #20ddc4;
+        --tint: #e9f0ff;
+        --soft: #f0f5fa;
+        --white: #fff;
+        --strip: #617590;
+        --alert: #8d4509;
+        font-family:
+          -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei",
+          Arial, sans-serif;
+        background: var(--paper);
+        color: var(--ink);
+        font-size: 16px;
+        -webkit-text-size-adjust: 100%;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not(.poster) {
+          --paper: #0e1727;
+          --ink: #e8f0ff;
+          --edge: #354762;
+          --sub: #b4c4dd;
+          --white: #142139;
+          --accent: #84b4ff;
+          --strong: #adcbff;
+          --tint: #1d325a;
+          --soft: #192945;
+          --strip: #91aac8;
+          --alert: #ffd795;
+          color-scheme: dark;
+        }
+      }
+      body,
+      h1,
+      h2,
+      p,
+      figure {
+        margin: 0;
+      }
+      body {
+        padding-bottom: env(safe-area-inset-bottom);
+      }
+      main {
+        max-width: 530px;
+        margin: clamp(16px, 5vh, 60px) auto 32px;
+        background: var(--white);
+        border-radius: 24px;
+        padding: 26px 30px;
+        box-shadow: 0 14px 55px #15376410;
+      }
+      header,
+      .brand,
+      .legend,
+      .runhead,
+      .run,
+      .answers,
+      .foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      header {
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--edge);
+        font-size: 13px;
+        color: var(--sub);
+        font-weight: 500;
+      }
+      .brand {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: -0.6px;
+        color: var(--ink);
+      }
+      .brand svg {
+        width: 31px;
+        height: 31px;
+      }
+      .brand span {
+        font-size: 15px;
+        letter-spacing: 0;
+        font-weight: 600;
+      }
+      h1 {
+        line-height: 1.33;
+        font-size: clamp(23px, 6.6vw, 31px);
+        margin: 23px 0 9px;
+        letter-spacing: -0.035em;
+      }
+      em {
+        font-style: normal;
+        color: var(--accent);
+      }
+      p {
+        line-height: 1.65;
+        font-size: 16px;
+      }
+      .conditions {
+        font-size: 16px;
+        color: var(--sub);
+        line-height: 1.65;
+      }
+      strong {
+        font-weight: 600;
+      }
+      .unit {
+        white-space: nowrap;
+      }
+      figure {
+        margin: 18px 0 14px;
+      }
+      svg {
+        display: block;
+        width: 100%;
+        font-family: inherit;
+      }
+      .board {
+        background: var(--soft);
+        border-radius: 15px;
+        padding: 5px 10px 8px;
+        overflow: hidden;
+      }
+      .rail text {
+        font-size: 13px;
+        fill: var(--sub);
+        font-weight: 500;
+      }
+      .rail .measure {
+        font-weight: 600;
+        font-size: 15px;
+        fill: var(--ink);
+      }
+      .rail .dim {
+        stroke: var(--sub);
+        stroke-width: 1.25;
+      }
+      .prompt {
+        font-size: 16px;
+        font-weight: 600;
+        margin: 21px 0 12px;
+      }
+      .answers {
+        gap: 10px;
+      }
+      button {
+        font: inherit;
+        cursor: pointer;
+        color: var(--accent);
+        border: 0;
+        min-height: 48px;
+        border-radius: 12px;
+        font-weight: 600;
+        padding: 0 12px;
+        touch-action: manipulation;
+        background: var(--tint);
+      }
+      button:hover {
+        box-shadow: inset 0 0 0 1.6px var(--accent);
+      }
+      button:focus-visible,
+      input:focus-visible,
+      a:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 3px;
+      }
+      .answers button {
+        flex: 1;
+        font-size: 21px;
+        padding: 12px 0;
+      }
+      .answers small {
+        font-size: 15px;
+      }
+      .answers [aria-pressed="true"],
+      .primary {
+        background: var(--accent);
+        color: var(--white);
+      }
+      #confirm {
+        width: 100%;
+        margin: 14px 0 0;
+      }
+      .primary:disabled {
+        background: var(--soft);
+        color: var(--sub);
+        cursor: default;
+        box-shadow: none;
+      }
+      .foot {
+        border-top: 1px solid var(--edge);
+        margin-top: 20px;
+        padding-top: 14px;
+        color: var(--sub);
+        font-size: 13px;
+        line-height: 1.6;
+      }
+      #result {
+        font-size: 18px;
+        margin: 16px 0 5px;
+        font-weight: 600;
+        color: var(--accent);
+      }
+      #result.miss {
+        color: var(--alert);
+      }
+      #reason {
+        color: var(--sub);
+      }
+      .legend {
+        margin: 15px 0 3px;
+        justify-content: flex-start;
+        gap: 17px;
+        font-size: 14px;
+        font-weight: 500;
+      }
+      .legend b {
+        color: var(--accent);
+      }
+      .legend span {
+        color: var(--sub);
+      }
+      .legend b:before,
+      .legend span:before {
+        content: "";
+        display: inline-block;
+        width: 21px;
+        margin-right: 6px;
+        vertical-align: middle;
+        border-top: 3px solid;
+      }
+      .legend span:before {
+        border-top-style: dashed;
+        border-top-width: 2px;
+      }
+      .graph text {
+        font-size: 12px;
+        fill: var(--sub);
+        font-variant-numeric: tabular-nums;
+      }
+      .run {
+        margin: 6px 0 15px;
+        gap: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      .run button {
+        font-size: 14px;
+        min-height: 40px;
+        width: 70px;
+        flex-shrink: 0;
+      }
+      .run input {
+        width: 100%;
+        min-width: 50px;
+        margin: 0;
+        accent-color: var(--accent);
+        height: 36px;
+      }
+      .run output {
+        width: 60px;
+        text-align: right;
+        white-space: nowrap;
+        font-size: 14px;
+        color: var(--sub);
+      }
+      .rule {
+        background: var(--tint);
+        border-radius: 14px;
+        padding: 17px 18px;
+        margin-top: 12px;
+      }
+      .rule b {
+        display: block;
+        font-size: 19px;
+        color: var(--strong);
+        margin-bottom: 5px;
+      }
+      .rule p {
+        color: var(--ink);
+      }
+      #reset {
+        width: 100%;
+        margin-top: 16px;
+      }
+      #return-app {
+        color:var(--strong);
+        display:inline-flex;
+        align-items:center;
+        min-height:44px;
+        text-decoration:none;
+        font-size:15px;
+        font-weight:600;
+      }
+      .foot a {
+        color: var(--strong);
+        white-space: nowrap;
+        text-underline-offset: 3px;
+      }
+      [hidden],
+      .poster .live,
+      .poster #result,
+      .poster #reason,
+      .poster #head-live {
+        display: none !important;
+      }
+      html:not(.poster) .photo {
+        display: none;
+      }
+      @media (max-width: 560px) {
+        :root {
+          background: var(--white);
+        }
+        main {
+          margin: 0 auto;
+          border-radius: 0;
+          box-shadow: none;
+          padding: 20px clamp(16px, 5vw, 26px) 26px;
+        }
+        header {
+          padding-bottom: 13px;
+        }
+        .brand {
+          font-size: 16px;
+          gap: 6px;
+        }
+        .brand span {
+          font-size: 14px;
+        }
+        .brand svg {
+          width: 28px;
+          height: 28px;
+        }
+        h1 {
+          margin: 20px 0 8px;
+        }
+      }
+      @media (max-width: 357px) {
+        .brand span {
+          display: none;
+        }
+        h1 {
+          font-size: 22px;
+        }
+        .conditions,
+        p {
+          font-size: 15px;
+        }
+        .rail text {
+          font-size: 14px;
+        }
+        .legend {
+          gap: 12px;
+          font-size: 13px;
+        }
+        .graph text {
+          font-size: 13px;
+        }
+        .run {
+          gap: 8px;
+        }
+      }
+      .poster body {
+        background: var(--white);
+        padding: 0;
+      }
+      .poster main {
+        width: 100%;
+        max-width: 520px;
+        margin: 0 auto;
+        box-shadow: none;
+        border-radius: 0;
+        padding: 22px 25px 20px;
+      }
+      .poster .conditions {
+        line-height: 1.55;
+      }
+      .poster h1 {
+        font-size: 34px;
+        margin: 19px 0 7px;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+      }
+      .poster .brand {
+        font-size: 18px;
+      }
+      .poster .rail {
+        max-height: none;
+      }
+      .poster .unit,
+      .poster b {
+        white-space: nowrap;
+      }
+      .poster .foot {
+        justify-content: flex-start;
+      }
+      .poster .board {
+        margin: 12px 0 14px;
+        padding: 3px 8px;
+      }
+      .poster .rule {
+        margin-top: 10px;
+        padding: 13px 16px;
+      }
+      .poster .foot {
+        border: 0;
+        padding: 0;
+        margin-top: 11px;
+        font-size: 13px;
+      }
+      .poster .legend {
+        margin-top: 12px;
+      }
+      .poster .answer-copy {
+        font-size: 17px;
+      }
+      .poster .answer-copy b {
+        color: var(--accent);
+      }
+      .poster .rail {
+        max-height: 135px;
+      }
+      .poster .graph {
+        max-height: 133px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <rect width="48" height="48" rx="13" fill="#1651ed" />
+            <g
+              stroke="#fff"
+              stroke-width="5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              fill="none"
+            >
+              <path
+                d="M11 25v-4a10.5 10.5 0 0 1 10.5-10.5H26a7.6 7.6 0 1 1 0 15.2h-4L32 36"
+              />
+              <circle
+                cx="32"
+                cy="36"
+                r="4.5"
+                fill="#1651ed"
+                stroke-width="2.8"
+              />
+              <circle cx="11" cy="35" r="4.1" fill="#9eeaff" stroke="none" />
+              <path d="M21 17v2m6-2v2" stroke="#9eeaff" stroke-width="3" />
+            </g>
+          </svg>
+          Robot Reflex <span>反射弧</span>
+        </div>
+        <span id="topic-name">轨迹规划</span>
+        <a id="return-app" href="./#explore" hidden>← 返回探索</a>
+      </header>
+      <h1 id="head-live">滑台走 <em id="distance">60 cm</em>，最快几秒？</h1>
+      <h1 class="photo">限速不变，<em>快了 2 秒</em></h1>
+      <p class="conditions">
+        从静止出发，到终点停稳。速度上限
+        <span class="unit">20 cm/s</span>，加速和减速的上限都是
+        <span class="unit">20 cm/s²</span>。
+      </p>
+      <figure class="board">
+        <svg
+          class="rail"
+          viewBox="0 0 360 126"
+          role="img"
+          aria-label="从 A 点到 B 点的 60 厘米直线滑轨"
+        >
+          <defs>
+            <linearGradient id="steel" x1=".1" y1="0" x2=".15" y2="1">
+              <stop offset="0" stop-color="#fff" />
+              <stop offset=".58" stop-color="#c8d7ed" />
+              <stop offset="1" stop-color="#a7bbda" />
+            </linearGradient>
+            <linearGradient id="tile" x2=".33" y2="1">
+              <stop stop-color="#5389ff" />
+              <stop offset="1" stop-color="#1850d6" />
+            </linearGradient>
+            <pattern
+              id="screw"
+              x="0"
+              y="0"
+              width="12"
+              height="12"
+              patternUnits="userSpaceOnUse"
+            >
+              <path
+                d="M-3 12 3 0M3 12 9 0M9 12 15 0"
+                stroke="#6989b6"
+                stroke-width="2"
+              />
+            </pattern>
+            <pattern
+              id="ticks"
+              x="40"
+              y="0"
+              width="14"
+              height="14"
+              patternUnits="userSpaceOnUse"
+            >
+              <path d="M0 0v8m7-8v4" stroke="#365585" stroke-width="1.2" />
+            </pattern>
+            <g
+              id="mount"
+              stroke="#294873"
+              stroke-linejoin="round"
+              stroke-width="1.45"
+            >
+              <path d="M10 0h19v41H10z" fill="url(#steel)" />
+              <path d="M8 0h23v8H8z" fill="#708cb9" />
+              <rect x="6" y="38" width="28" height="7" rx="1" fill="#728eb6" />
+              <circle cx="20" cy="23" r="4" fill="#e1eafb" />
+            </g>
+          </defs>
+          <ellipse
+            cx="180"
+            cy="97"
+            rx="163"
+            ry="5"
+            fill="#456a9c"
+            opacity=".14"
+          />
+          <g stroke="#304f7b" stroke-width="1.35" stroke-linejoin="round">
+            <rect
+              x="21"
+              y="56"
+              width="318"
+              height="11"
+              rx="2"
+              fill="url(#steel)"
+            />
+            <rect x="21" y="68" width="318" height="10" rx="3" fill="#e2ebf6" />
+            <rect
+              x="22"
+              y="68"
+              width="316"
+              height="10"
+              rx="3"
+              fill="url(#screw)"
+              stroke="none"
+            />
+            <rect
+              x="21"
+              y="79"
+              width="318"
+              height="14"
+              rx="2"
+              fill="url(#steel)"
+            />
+            <path d="M40 84h280v7H40z" stroke="none" fill="url(#ticks)" />
+          </g>
+          <use href="#mount" y="51" />
+          <use href="#mount" transform="translate(360 51) scale(-1 1)" />
+          <g class="dim" fill="none">
+            <path
+              d="M40 13v16M320 13v16M40 21h104m72 0h104m-274-4-6 4 6 4m268-8 6 4-6 4"
+            />
+            <path d="M40 31v66M320 31v66" stroke-dasharray="2 4" />
+          </g>
+          <g text-anchor="middle">
+            <text x="180" y="26" class="measure" id="dimension">60 cm</text>
+            <text x="40" y="118">A 起点</text>
+            <text x="320" y="118">B 终点</text>
+          </g>
+          <g
+            id="slow-block"
+            transform="translate(40 0)"
+            visibility="hidden"
+            stroke="var(--sub)"
+            fill="none"
+            stroke-width="1.75"
+            stroke-dasharray="4 3"
+          >
+            <rect x="-23" y="42" width="46" height="42" rx="4" />
+            <path d="M0 32v59" />
+          </g>
+          <g id="block" transform="translate(40 0)">
+            <path
+              d="M-20 53h40v31l-5 4h-30l-5-4Z"
+              stroke="#133a99"
+              stroke-width="1.5"
+              fill="url(#tile)"
+            />
+            <rect
+              x="-24"
+              y="44"
+              width="48"
+              height="12"
+              rx="2.6"
+              fill="#3776ff"
+              stroke="#153eaf"
+              stroke-width="1.6"
+            />
+            <path d="M-22 47h44" stroke="#80afff" stroke-width="2" />
+            <path
+              d="M-14 44V34h28v10z"
+              fill="#51e4ce"
+              stroke="#235479"
+              stroke-width="1.6"
+            />
+            <rect x="-13" y="62" width="26" height="15" rx="6" fill="#eff6ff" />
+            <path
+              d="M-4 68v3m8-3v3"
+              stroke="#163b8a"
+              stroke-width="3.6"
+              stroke-linecap="round"
+            />
+            <path d="M-4 88h8l-4 6Z" fill="#153eaf" />
+          </g>
+        </svg>
+      </figure>
+      <div id="ask" class="live">
+        <h2 class="prompt">先猜一个用时</h2>
+        <div class="answers" role="group" aria-label="选择最短用时">
+          <button aria-pressed="false">3 <small>秒</small></button
+          ><button aria-pressed="false">4 <small>秒</small></button
+          ><button aria-pressed="false">6 <small>秒</small></button>
+        </div>
+        <button class="primary" id="confirm" disabled>看两种走法</button>
+      </div>
+      <div hidden id="show">
+        <h2 id="result" aria-live="polite"></h2>
+        <p id="reason"></p>
+        <p class="photo answer-copy">
+          原来用 3 秒加速、3 秒减速。<br />现在<b
+            >加速 1 秒、匀速 2 秒、减速 1 秒</b
+          >。
+        </p>
+        <div class="legend">
+          <b id="fast-label">最快 4 秒</b
+          ><span id="slow-label">缓起缓停 6 秒</span>
+        </div>
+        <svg
+          viewBox="0 0 360 130"
+          class="graph"
+          role="img"
+          aria-label="横轴为时间，纵轴为速度。两条曲线下的面积等于同样的总路程。"
+        >
+          <defs>
+            <linearGradient id="wave" x1="0" y1="0" x2="0" y2="1">
+              <stop stop-color="#3679ff" stop-opacity=".26" />
+              <stop offset="1" stop-color="#3679ff" stop-opacity=".04" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M27 26H333M27 64H333M27 102H333"
+            stroke="var(--edge)"
+            stroke-dasharray="3 4"
+          />
+          <path
+            d="M27 19v83h306"
+            stroke="var(--strip)"
+            stroke-width="1.15"
+            fill="none"
+          />
+          <g text-anchor="end">
+            <text x="20" y="30">20</text>
+            <text x="20" y="68">10</text>
+            <text x="20" y="106">0</text>
+          </g>
+          <text x="5" y="12">cm/s</text>
+          <text x="347" y="119">s</text>
+          <g id="marks" text-anchor="middle"></g>
+          <path d="M27 102 78 26H180L231 102Z" id="fill" fill="url(#wave)" />
+          <g
+            stroke-width="3.2"
+            fill="none"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              id="fast"
+              d="M27 102 78 26H180L231 102"
+              stroke="var(--accent)"
+            />
+            <path
+              id="slow"
+              d="M27 102 180 26 333 102"
+              stroke="var(--strip)"
+              stroke-width="2.3"
+              stroke-dasharray="5 5"
+            />
+          </g>
+          <g class="live" id="needle" transform="translate(27 0)">
+            <path d="M0 16v86" stroke="var(--sub)" stroke-dasharray="2 3" />
+            <circle
+              id="slow-dot"
+              r="3.5"
+              fill="var(--strip)"
+              stroke="var(--white)"
+              stroke-width="1.4"
+            />
+            <circle
+              id="fast-dot"
+              r="4.6"
+              fill="var(--accent)"
+              stroke="var(--white)"
+              stroke-width="1.5"
+            />
+          </g>
+        </svg>
+        <div class="run live">
+          <button id="play" aria-label="开始或暂停对比">播放</button
+          ><input
+            type="range"
+            id="time"
+            min="0"
+            max="6"
+            step=".02"
+            value="0"
+            aria-label="查看对应时刻的位置"
+          /><output for="time" id="current">0.0 s</output>
+        </div>
+        <section class="rule">
+          <b>TOPPRA　沿既定路径安排快慢</b>
+          <p>
+            路径已定，给出速度和加速度等限制，求满足约束的最快走法。若路径穿过固定障碍，就得先改路。
+          </p>
+        </section>
+        <button class="live" id="reset">换成 40 cm，再试一次</button>
+      </div>
+      <div class="foot">
+        <span>单轴理想算例<span class="live"> · 忽略加加速度限制</span></span
+        ><a
+          class="live"
+          href="https://github.com/hungpham2511/toppra"
+          target="_blank"
+          rel="noopener noreferrer"
+          >深入了解 ↗</a
+        ><span class="photo">两条曲线下的面积都是 60 cm</span>
+      </div>
+    </main>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const poster = location.hash === "#poster";
+      if (!poster && /^https?:$/.test(location.protocol)) {
+        const back = $("return-app");
+        $("topic-name").hidden = true;
+        back.hidden = false;
+        const start = new URL("./",location.href);
+        if(document.referrer&&history.length>1){
+          const from=new URL(document.referrer);
+          if(from.origin===start.origin && (from.pathname===start.pathname || from.pathname===start.pathname+"index.html")){
+            back.textContent="← 返回";
+            back.onclick=(event)=>{
+              event.preventDefault();
+              history.back();
+            };
+          }
+        }
+        if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+      }
+      const buttons = [...document.querySelectorAll(".answers button")];
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+      let distance = 60,
+        picked = 0,
+        end = 6,
+        best = 4,
+        running = 0,
+        startTime = 0;
+      // Solve a single linear axis with symmetric acceleration and bounded speed.
+      // The gentler profile reaches the same peak speed halfway through its run.
+      function at(t, ramp, duration) {
+        const accel = 20 / ramp;
+        if (t <= 0) return [0, 0];
+        if (t >= duration) return [distance, 0];
+        if (t < ramp) return [0.5 * accel * t * t, accel * t];
+        if (t > duration - ramp) {
+          const left = duration - t;
+          return [distance - 0.5 * accel * left * left, accel * left];
+        }
+        return [20 * (t - ramp / 2), 20];
+      }
+      function frame(sec) {
+        const t = Math.max(0, Math.min(end, sec));
+        const [x, v] = at(t, 1, best);
+        const [y, u] = at(t, end / 2, end);
+        $("block").setAttribute(
+          "transform",
+          `translate(${40 + (280 * x) / distance} 0)`,
+        );
+        $("slow-block").setAttribute(
+          "transform",
+          `translate(${40 + (280 * y) / distance} 0)`,
+        );
+        $("slow-block").setAttribute(
+          "visibility",
+          Math.abs(y - x) > 1.1 ? "visible" : "hidden",
+        );
+        $("needle").setAttribute(
+          "transform",
+          `translate(${27 + (306 * t) / end} 0)`,
+        );
+        $("fast-dot").setAttribute("cy", 102 - (76 * v) / 20);
+        $("slow-dot").setAttribute("cy", 102 - (76 * u) / 20);
+        $("time").value = String(t);
+        $("time").setAttribute(
+          "aria-valuetext",
+          `${t.toFixed(1)} 秒，最快走法 ${x.toFixed(1)} 厘米，缓起缓停 ${y.toFixed(1)} 厘米`,
+        );
+        $("current").textContent = t.toFixed(1) + " s";
+      }
+      function pause() {
+        cancelAnimationFrame(running);
+        running = 0;
+        $("play").textContent = +$("time").value >= end ? "重播" : "播放";
+      }
+      function animate(now) {
+        const t = (now - startTime) / 1000;
+        frame(t);
+        if (t >= end) pause();
+        else running = requestAnimationFrame(animate);
+      }
+      function play() {
+        if (running) return pause();
+        let t = +$("time").value;
+        if (t >= end) t = 0;
+        startTime = performance.now() - 1000 * t;
+        $("play").textContent = "暂停";
+        running = requestAnimationFrame(animate);
+      }
+      function configure() {
+        pause();
+        picked = 0;
+        best = distance / 20 + 1;
+        end = distance / 10;
+        $("distance").textContent = $("dimension").textContent =
+          distance + " cm";
+
+        $("ask").hidden = false;
+        $("show").hidden = true;
+        $("confirm").disabled = true;
+        $("reset").textContent =
+          `换成 ${distance === 60 ? 40 : 60} cm，再试一次`;
+        buttons.forEach((btn, i) => {
+          const value = [best - 1, best, end][i];
+          btn.setAttribute("aria-pressed", "false");
+          btn.innerHTML = `${value} <small>秒</small>`;
+          btn.onclick = () => {
+            buttons.forEach((b) =>
+              b.setAttribute("aria-pressed", String(b === btn)),
+            );
+            picked = value;
+            $("confirm").disabled = false;
+          };
+        });
+        $("time").max = end;
+        const step = 306 / end;
+        $("marks").innerHTML = Array.from(
+          { length: end + 1 },
+          (_, i) => `<text x="${27 + i * step}" y="120">${i}</text>`,
+        ).join("");
+        const profile = `M27 102L${27 + step} 26H${27 + (best - 1) * step}L${27 + best * step} 102`;
+        $("fast").setAttribute("d", profile);
+        $("fill").setAttribute("d", profile + "Z");
+        $("fast-label").textContent = `最快 ${best} 秒`;
+        $("slow-label").textContent = `缓起缓停 ${end} 秒`;
+
+        frame(0);
+      }
+      function show() {
+        if (!picked && !poster) return;
+        $("ask").hidden = true;
+        $("show").hidden = false;
+        $("result").classList.toggle("miss", picked !== best);
+        $("result").textContent =
+          picked === best
+            ? `猜对了，最快 ${best} 秒。`
+            : picked < best
+              ? `${picked} 秒来不及，最快 ${best} 秒。`
+              : `${picked} 秒能到，最快只需 ${best} 秒。`;
+        $("reason").textContent =
+          `加速和减速各用 1 秒，各走 10 cm。剩下 ${distance - 20} cm 匀速走 ${best - 2} 秒。图中两条线下的面积相等。`;
+        if (!poster) {
+          frame(best / 2);
+          $("play").textContent = "播放";
+          $("time").focus({ preventScroll: true });
+          if (!reduce.matches) {
+            frame(0);
+            play();
+          }
+        }
+      }
+      $("play").onclick = play;
+      $("time").oninput = (e) => {
+        pause();
+        frame(+e.target.value);
+      };
+      $("reset").onclick = () => {
+        distance = distance === 60 ? 40 : 60;
+        configure();
+        scrollTo(0, 0);
+        buttons[0].focus({ preventScroll: true });
+      };
+      $("confirm").onclick = show;
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) pause();
+      });
+      configure();
+      if (poster) show();
+    </script>
+  </body>
+</html>

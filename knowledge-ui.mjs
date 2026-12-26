@@ -1,0 +1,556 @@
+import { createRoutes } from "./routes-ui.mjs";
+import { esc, measure } from "./lesson-ui.mjs";
+import { searchCards, date } from "./core.mjs";
+import {
+  levelFor,
+  searchMap,
+  openRecords,
+  priorityFor,
+  keyFor,
+  moduleKey,
+  backFields,
+  levels,
+  countDone,
+  prepareConcepts,
+} from "./knowledge.mjs";
+export function createMapUI({
+  main,
+  icon,
+  go,
+  entry,
+  word,
+  words,
+  getBooks,
+  robot,
+  ai,
+  storage,
+}) {
+  const $ = (s) => main.querySelector(s);
+  const { record, set, apply } = openRecords(storage);
+  const plans = [robot, ai].filter(Boolean);
+  const shortName = (plan) => (plan === ai ? "AI 辅助工程" : "机器人");
+  const statusText = (p) => (p === "P0" ? "优先学" : "按需查");
+  const backButton = (dest, txt) => {
+    const prev = history.state?.catalogFrom;
+    const inCourse =
+      dest === "domains" ||
+      dest === "domains/routes" ||
+      dest === "domains/topics" ||
+      dest === "explore" ||
+      dest.includes("/") ||
+      dest === "ai";
+    const known =
+      typeof prev === "string" &&
+      /^(domains|ai|explore|books|book|map|records)(\/[a-zA-Z0-9_-]+)*$/.test(
+        prev,
+      );
+    if (known && inCourse && prev !== dest) {
+      const title = prev.startsWith("book/")
+        ? "返回词本"
+        : prev === "map"
+          ? "返回学习线"
+          : prev === "explore" || prev === "books"
+            ? "返回探索"
+            : prev === "records"
+              ? "学习记录"
+              : prev === "domains"
+                ? "综合任务"
+                : prev === "domains/topics"
+                  ? "知识点"
+                  : prev === "domains/routes"
+                    ? "学习路径"
+                    : prev.startsWith("domains/L")
+                      ? "返回路径"
+                      : prev.startsWith("domains/S")
+                        ? "返回任务"
+                        : prev === "ai"
+                          ? "AI 辅助工程"
+                          : "返回上页";
+      return `<button data-nav="${prev}" class="book-back">${icon(17)}${title}</button>`;
+    }
+    return `<button data-nav="${dest}" class="book-back">${icon(17)}${esc(txt)}</button>`;
+  };
+  const warn = () => {
+    const status = $(".save-state") || $(".map-message");
+    if (status) status.textContent = "未能保存到本机，请检查浏览器存储空间。";
+  };
+  const write = (area, id, value) => {
+    try {
+      set(area, id, value);
+      return true;
+    } catch {
+      warn();
+      return false;
+    }
+  };
+  const mapRoute = (plan, item) => `${plan.route}/${item.id}`;
+  const link = (plan, item) =>
+    `<button class="topic-link" data-nav="${mapRoute(plan, item)}">${esc(item.term_zh)}</button>`;
+  const byId = (plan, id) =>
+    plan.parts.has(id) ? link(plan, plan.parts.get(id).item) : "";
+  const reference = (r) =>
+    `<a class="reference" target="_blank" rel="noopener noreferrer" href="${esc(r.url)}">${esc(r.title)} ↗</a>`;
+  const sheetFile = (plan) =>
+    plan === ai
+      ? "AI-Assisted-Engineering-Knowledge-Map.md"
+      : "Robotics-Systems-Engineering-Knowledge-Map.md";
+  const routes = createRoutes({
+    robot,
+    ai,
+    record,
+    main,
+    icon,
+    write,
+    backButton,
+    byId,
+  });
+  const hasReviews = (plan) =>
+    [...plan.parts.keys()].some(
+      (id) =>
+        record.done[plan.id + ":" + id] ||
+        Number.isInteger(record.ratings[plan.id + ":" + id]),
+    ) ||
+    (plan === robot &&
+      Object.keys(record.checks || {}).some((k) => k.startsWith("robot:")));
+  function gateways() {
+    return `<div class="plan-links">${plans
+      .map(
+        (plan) => `<button class="plan-jump" data-nav="${plan.route}">
+    <span>${icon(plan === ai ? 23 : 13)}${shortName(plan)}</span>${icon(9)}
+    <small>${plan.modules.length} 个模块 · ${plan.parts.size} 项</small></button>`,
+      )
+      .join("")}</div>`;
+  }
+  function recordLinks() {
+    return `<div class="record-maps">${plans.map((plan) => `<button data-nav="${plan.route}${hasReviews(plan) ? "/review" : ""}"><b>${shortName(plan)}</b><span>已自测 ${countDone(plan, record)} / ${plan.parts.size}</span>${icon(9)}</button>`).join("")}</div>`;
+  }
+  function topicResult(plan, item, displayId = false) {
+    const key = keyFor(plan, item);
+    const rated = levelFor(record, key);
+    const showEn =
+      plan === ai &&
+      !item.term_zh.toLowerCase().includes(item.term_en.toLowerCase());
+    return `<button class="map-topic" data-code="${esc(item.id)}" data-nav="${mapRoute(plan, item)}">
+     <span class="topic-code" aria-hidden="true">${record.done[key] ? icon(8) : ""}</span>
+     <span><b>${esc(item.term_zh)} ${showEn ? `<span lang="en">${esc(item.term_en)}</span>` : ""}</b><span class="topic-question">${esc(item.front)}</span></span>
+     ${displayId ? `<small>${plan === ai ? "AI" : "机器人"}</small>` : rated !== "未评估" ? `<small class="done-label">${record.ratings[key] === 5 ? "能总结复用" : esc(rated.slice(3))}</small>` : record.done[key] ? `<small class="done-label">已自测</small>` : ""}${icon(9)}</button>`;
+  }
+  function search(term) {
+    const hits = plans.flatMap((p) =>
+      searchMap(p, term).map(({ item }) => ({ item, p })),
+    );
+    return (
+      routes.search(term) +
+      (hits.length
+        ? `<section class="found-prompts"><h2>知识清单 <small>${hits.length} 项</small></h2>${hits.map(({ item, p }) => topicResult(p, item, true)).join("")}</section>`
+        : "")
+    );
+  }
+  function pathPicker(plan) {
+    return `<details class="notes paths"><summary>从实际问题选卡 ${icon(14)}</summary>
+   ${plan.paths.map((path) => `<section><h3>${esc(path.title)}</h3><div class="related-topics">${path.ids.map((id, i) => `${i === 0 ? "" : path.either?.[1] === id ? "<small>或</small>" : ""}${byId(plan, id)}`).join("")}</div></section>`).join("")}</details>`;
+  }
+  function appendix(plan) {
+    const extras = plan.crosswalk
+      ? `<details class="notes crosswalk"><summary>Roadmap 对照 ${icon(14)}</summary>
+    <p>01 为 AI 辅助开发，03 为 CI/CD 与容器。图中的编号与共学模块编号独立。</p>
+    ${plan.crosswalk.map(([title, detail]) => `<p><b>${esc(title)}</b><br>${esc(detail)}</p>`).join("")}</details>`
+      : "";
+    return `<div class="map-foot">${extras}
+   <details class="notes"><summary>资料与离线清单 ${icon(14)}</summary>
+   <a class="reference" href="${sheetFile(plan)}" download>下载 Markdown 清单 ↓</a>
+   ${plan === ai ? '<a class="reference" href="ai-031.json" download>下载 031 共学卡格式 ↓</a>' : ""}
+   ${plan.resources.map((r) => `<div>${reference(r)} ${r.ids ? `<small>${r.ids.join(" · ")}</small>` : ""}</div>`).join("")}
+   </details></div>`;
+  }
+
+  function reviewPage(plan) {
+    const checked = [...plan.parts.values()]
+      .map(({ item }) => item)
+      .filter(
+        (item) =>
+          record.done[keyFor(plan, item)] ||
+          levelFor(record, keyFor(plan, item)) !== "未评估",
+      );
+    const groups = ["未评估", ...levels.map((v, i) => `L${i} ${v}`)];
+    main.innerHTML = `<div class="row map-up">${backButton("records", "学习记录")}<button class="text-link" data-nav="${plan.route}">全部选题 ${icon(9)}</button></div>
+    <div class="row map-heading"><h1>${shortName(plan)}自测</h1><span>已自测 ${countDone(plan, record)} / ${plan.parts.size}</span></div>
+    ${plan === robot ? routes.recap() : ""}<p class="map-message">以下按自评等级分组，日练成绩单独记录。</p>
+    ${groups
+      .map((level) => {
+        const rows = checked.filter(
+          (it) => levelFor(record, keyFor(plan, it)) === level,
+        );
+        return rows.length
+          ? `<section class="review-level"><h2>${esc(level.replace(/^L\d /, ""))} <small>${rows.length} 项</small></h2>
+         ${rows.map((it) => topicResult(plan, it)).join("")}</section>`
+          : "";
+      })
+      .join("")}
+    ${checked.length ? "" : `<p class="no-result">暂时没有单项自评。</p>`}`;
+  }
+  function index(plan, mode) {
+    const isRobot = plan === robot && !!robot.projects;
+    const showModules = !isRobot || mode === "topics";
+    const selected =
+      mode === "routes"
+        ? "domains/routes"
+        : mode === "topics"
+          ? "domains/topics"
+          : "domains";
+    const focus = plan === ai ? "031" : "R018";
+    const sample = plan.parts.get(focus)?.item;
+    const unlocked = plan.modules.flatMap((m) => m.ids || []);
+    const missing =
+      plan === robot ? words.filter((w) => !unlocked.includes(w.id)) : [];
+    main.innerHTML = `<section class="map-home">
+    <div class="row map-up">${backButton("explore", "探索")}${hasReviews(plan) ? `<button data-map-count class="text-link" data-nav="${plan.route}/review">已自测 ${countDone(plan, record)} / ${plan.parts.size}${icon(9)}</button>` : `<small data-map-count>已自测 0 / ${plan.parts.size}</small>`}</div>
+    <div class="row map-heading"><h1>${esc(plan.title)}</h1><span>${plan.modules.length} 个模块</span></div>
+    <label class="search">${icon(19)}<input type="search" aria-label="搜索清单" placeholder="${plan === ai ? "搜编号、概念或自测问题" : "搜任务、路径、知识点或缩写"}" autocomplete="off"></label>
+    ${isRobot ? routes.tabs(selected) : ""}<div class="map-options">
+    ${sample && showModules ? `<button class="featured-topic" data-nav="${mapRoute(plan, sample)}"><span>${plan === ai ? "持续目标 · Goal" : "时间分配 · TOPPRA"}</span><b>${esc(sample.front)}</b>${icon(9)}</button>` : ""}
+    ${showModules ? (isRobot ? "" : pathPicker(plan)) : routes.view(selected)}</div>
+    <div class="tier-filters" ${showModules ? "" : "hidden"} role="group" aria-label="按优先级筛选">${["全部", "P0", "P1"].map((p, i) => `<button data-tier="${p}" aria-pressed="${!i}">${i ? statusText(p) : p}</button>`).join("")}</div>
+    <div class="domain-groups"></div>
+    ${showModules && missing.length ? `<details class="notes"><summary>尚未归类的概念 · ${missing.length}${icon(14)}</summary>${missing.map((w) => entry(w)).join("")}</details>` : ""}
+    ${appendix(plan)}</section>`;
+    let tier = "全部";
+    const input = $(".map-home input"),
+      list = $(".domain-groups");
+    function paint() {
+      const query = input.value.trim();
+      $(".map-options").hidden = !!query;
+      if (isRobot) {
+        $(".course-tabs").hidden = !!query;
+        $(".tier-filters").hidden = !showModules;
+        if (!query && !showModules) {
+          list.innerHTML = "";
+          return;
+        }
+      }
+      const modules = plan.modules.filter(
+        (m) => tier === "全部" || priorityFor(plan, m, record) === tier,
+      );
+      if (query) {
+        const nodes = searchMap(plan, query).filter((hit) =>
+          modules.includes(hit.mod),
+        );
+        const associated =
+          plan === robot
+            ? searchCards(words, query).filter((w) =>
+                modules.some((m) => m.ids?.includes(w.id)),
+              )
+            : [];
+        const cases = isRobot && tier === "全部" ? routes.search(query) : "";
+        list.innerHTML = `<div>${cases}${nodes.map(({ item }) => topicResult(plan, item)).join("")}${associated.length ? `<h2 class="related-label">关联概念</h2>${associated.map((w) => entry(w)).join("")}` : ""}${cases || nodes.length || associated.length ? "" : '<p class="no-result">没有匹配的条目，试试切换到「全部」。</p>'}</div>`;
+        return;
+      }
+      const areas = [...new Set(modules.map((m) => m.area || ""))];
+      list.innerHTML =
+        areas
+          .map(
+            (area) =>
+              `<section class="area">${area ? `<h2>${esc(area)}</h2>` : ""}<div class="domain-grid ${plan === ai ? "ai-modules" : ""}">${modules
+                .filter((m) => (m.area || "") === area)
+                .map(
+                  (
+                    m,
+                  ) => `<button class="domain-item" data-nav="${plan.route}/${m.id}">
+     <span class="row"><b><em>${m.number || m.id}</em>${esc(m.title)}</b>${icon(9)}</span>
+     ${m.question ? `<span>${esc(m.question)}</span>` : ""}
+     <small>${statusText(priorityFor(plan, m, record))} · ${countDone(plan, record, m.items)} / ${m.items.length} 项</small>
+    </button>`,
+                )
+                .join("")}</div></section>`,
+          )
+          .join("") ||
+        `<p class="no-result">这个优先级还没有模块，点「全部」查看完整目录。</p>`;
+    }
+    paint();
+    $(".tier-filters").onclick = (e) => {
+      const b = e.target.closest("[data-tier]");
+      if (!b) return;
+      tier = b.dataset.tier;
+      main
+        .querySelectorAll("[data-tier]")
+        .forEach((el) => el.setAttribute("aria-pressed", String(el === b)));
+      paint();
+    };
+    input.oninput = paint;
+  }
+  function moduleView(plan, mod) {
+    const saved = priorityFor(plan, mod, record);
+    const links = [
+      ...new Set([
+        ...(mod.ids || []),
+        ...mod.items.flatMap((i) => i.words || []),
+      ]),
+    ]
+      .map(word)
+      .filter(Boolean);
+    const books = getBooks().filter(
+      (b) => b.ids.filter((id) => mod.ids?.includes(id)).length >= 2,
+    );
+    main.innerHTML = `<div class="row map-up">${backButton(plan === robot ? "domains/topics" : plan.route, plan.title)}
+    <select class="module-priority" aria-label="本模块优先级">${["P0", "P1"].map((p) => `<option value="${p}" ${p === saved ? "selected" : ""}>${statusText(p)}</option>`).join("")}</select></div>
+    <div class="row map-heading"><h1>${esc(mod.title)}</h1><span>已自测 ${countDone(plan, record, mod.items)} / ${mod.items.length}</span></div>
+    <div class="map-message" role="status"></div>
+    <div class="topic-list">${mod.items.map((item) => topicResult(plan, item)).join("")}</div>
+    ${links.length ? `<div class="row related-heading"><h2>关联概念</h2><div class="domain-related">${books.map((b) => `<button class="secondary small" data-nav="book/${b.id}">练${esc(b.title)} ${icon(9)}</button>`).join("")}</div></div>${links.map((w) => entry(w)).join("")}` : ""}
+    ${mod.next ? `<p class="roadmap">继续探索　${esc(mod.next)}</p>` : ""}`;
+    $(".module-priority").onchange = (e) => {
+      const p = e.target.value;
+      if (write("priority", moduleKey(plan, mod), p))
+        $(".map-message").textContent = "已在本机保存优先级，全部选题仍保留。";
+      else e.target.value = priorityFor(plan, mod, record);
+    };
+  }
+
+  function itemView(plan, { item, mod }) {
+    const key = keyFor(plan, item);
+    const pilot = key === "ai:031";
+    const fromPath = plan === robot ? routes.breadcrumb(item) : "";
+    const previous = record.answers[key] || "";
+    const own = record.done[key];
+    const title =
+      plan === ai
+        ? `${esc(item.term_en)} <small>${esc(item.term_zh)}</small>`
+        : `${esc(item.term_zh)} <small lang="en">${esc(item.term_en)}</small>`;
+    main.innerHTML = `<div class="row map-up">${fromPath || backButton(`${plan.route}/${mod.id}`, mod.title)}<small>${statusText(priorityFor(plan, mod, record))}</small></div>
+   <article class="topic-panel panel" data-topic="${esc(key)}">
+    <h1>${title}</h1>
+    ${item.scenario ? `<p class="topic-scene">${esc(item.scenario)}</p>` : `<p class="self-test">${esc(item.front)}</p>`}
+    ${
+      pilot
+        ? `<div class="reply-box">
+     <textarea id="reply" rows="4" aria-label="我的回答" placeholder="用一句话写下你的 Goal…">${esc(previous)}</textarea>
+     <small>回答仅保存在此浏览器，不会自动评分。</small>
+    </div>`
+        : ""
+    }
+    <div class="topic-actions"><button id="show-back" class="primary" ${pilot && !previous ? "disabled" : ""}>${pilot ? (previous ? "保存并查看背面" : "写完了，保存回答") : "想好了，查看背面"}${icon(9)}</button></div>
+    <div class="save-state" role="status"></div>
+    <section class="topic-back" hidden></section>
+   ${fromPath ? routes.stepBar(item) : ""}</article>`;
+    const reply = $("#reply"),
+      btn = $("#show-back"),
+      panel = $(".topic-back"),
+      state = $(".save-state");
+    if (reply)
+      reply.oninput = () => {
+        btn.disabled = !reply.value.trim();
+        state.textContent = "";
+        if (!panel.hidden) {
+          btn.innerHTML = "保存修改" + icon(9);
+          btn.parentElement.hidden = reply.value.trim() === record.answers[key];
+        }
+      };
+    const reveal = () => {
+      const back = { ...item.back, ...record.supplements[key] };
+      const fields = Object.entries(backFields).filter(([k]) => back[k]);
+      const localWords = (item.words || []).map(word).filter(Boolean);
+      const references = plan.resources.filter((r) => r.ids?.includes(item.id));
+      const status = record.done[key];
+      const renderLines = (rows) =>
+        `<div class="back-lines">${rows.map(([k, title]) => `<section><h3>${title}</h3><p>${measure(back[k])}</p></section>`).join("")}</div>`;
+      const insight = fields.filter(([k]) => ["judgment", "why"].includes(k)),
+        more = fields.filter((f) => !insight.includes(f));
+      panel.innerHTML = `<div class="self-buttons">
+      <label><input type="checkbox" id="self-check" ${status ? "checked" : ""}>已自测</label>
+      <label>自评<select aria-label="自评等级" id="self-level">
+       <option value="">未评估</option>${levels.map((name, i) => `<option value="${i}" ${record.ratings[key] === i ? "selected" : ""}>${i === 5 ? "能总结复用" : esc(name)}</option>`).join("")}</select></label>
+     </div>
+     ${
+       fields.length
+         ? plan === robot
+           ? renderLines(insight) +
+             `<details class="notes evidence-more"><summary>怎么验证，哪里容易误判？ ${icon(14)}</summary>${renderLines(more)}</details>`
+           : renderLines(fields)
+         : `<div class="pending"><b>背面待补充</b><p>${pilot ? "共学时再补上你的判断依据、一个反例和可验证的证据。" : "这张卡先保留原问题，答案留待共学后补充。"}</p></div>`
+     }
+     ${item.id === "R007" ? `<a href="lab.html" class="reference">拖动杯子验证可达范围 ↗</a>` : ""}
+     ${item.id === "R018" ? `<a href="toppra.html" class="reference">试试同一条滑轨的两种走法 ↗</a>` : ""}
+     ${plan === robot ? routes.neighbors(item) : ""}
+     ${item.related?.length ? `<h3>关联问题</h3><div class="related-topics">${item.related.map((id) => byId(plan, id)).join("")}</div>` : ""}
+     ${localWords.length ? `<h3 class="related-label">关联概念</h3>${localWords.map((w) => entry(w)).join("")}` : ""}
+     ${references.length ? `<details class="notes"><summary>深入阅读 · ${references.length} ${icon(14)}</summary><div class="map-foot">${references.map(reference).join("")}</div></details>` : ""}
+     ${pilot ? `<details class="notes pilot-tools"><summary>继续共学 ${icon(14)}</summary><p>背面内容可从「全部概念」导入。个人回答和自评不会写进示例。</p><a class="reference" href="ai-031.json" download>下载空白示例 ↓</a><button id="erase-answer" class="text-link">清除本条回答</button></details>` : ""}`;
+      panel.hidden = false;
+      $("#self-check").onchange = (e) => {
+        if (!write("done", key, e.target.checked ? date() : undefined))
+          e.target.checked = !e.target.checked;
+      };
+      $("#self-level").onchange = (e) => {
+        const v = e.target.value;
+        if (!write("ratings", key, v === "" ? undefined : Number(v)))
+          e.target.value = record.ratings[key] ?? "";
+      };
+      if (pilot)
+        $("#erase-answer").onclick = () => {
+          if (!confirm("仅清除这条本地回答？自测记录和等级会保留。")) return;
+          if (write("answers", key, undefined)) itemView(plan, { item, mod });
+        };
+    };
+    btn.onclick = () => {
+      if (reply) {
+        const text = reply.value.trim();
+        if (!text || !write("answers", key, text)) return;
+        state.textContent = "回答已保存在本机";
+        btn.parentElement.hidden = true;
+        btn.disabled = true;
+        if (!write("done", key, date())) return;
+      } else {
+        btn.parentElement.hidden = true;
+      }
+      reveal();
+      if (panel.getBoundingClientRect().top > innerHeight - 225)
+        panel.scrollIntoView({ block: "start" });
+    };
+    if (previous || (!pilot && own)) {
+      btn.parentElement.hidden = true;
+      reveal();
+    }
+  }
+  function show(plan, focus) {
+    if (!plan) {
+      main.innerHTML = `${backButton("explore", "探索")}<p class="no-result">暂时无法读取清单，请重新加载。</p>`;
+      return;
+    }
+    if (focus === "review") return reviewPage(plan);
+    if (plan === robot && routes.open(focus)) return;
+    const hit = plan.parts.get(focus);
+    if (hit) return itemView(plan, hit);
+    const group =
+      focus && plan.modules.find((m) => m.id === focus || m.number === focus);
+    return group ? moduleView(plan, group) : index(plan, focus);
+  }
+  function preview(input, result) {
+    const { changes, known } = prepareConcepts(input, ai, record);
+    const n = Object.keys(changes).length;
+    result.innerHTML = `<h3>共学卡 · 已匹配 ${known.length} 项</h3>
+    ${known
+      .map(
+        (key) =>
+          `<p>${esc(key)} · ${esc(ai.parts.get(key.slice(3)).item.term_zh)}</p>${Object.entries(
+            changes[key] || {},
+          )
+            .map(
+              ([field, text]) =>
+                `<p><b>${esc(backFields[field])}</b>　${esc(text)}</p>`,
+            )
+            .join("")}`,
+      )
+      .join("")}
+    <p>${n ? `将更新 ${n} 张卡的本地背面。` : "目录已包含这些选题，无需重复添加。"}自测问题、个人回答和成绩保持不变。</p>
+    <button class="primary" id="confirm">${n ? "确认更新" : "查看原卡"}</button>`;
+    $("#confirm").onclick = () => {
+      try {
+        if (n) apply(changes);
+        go("ai/" + known[0].slice(3));
+      } catch {
+        result.textContent = "未能保存到本机，请检查浏览器存储空间。";
+      }
+    };
+  }
+
+  // Keep search and disclosure state on the history entry that owns it.
+  // No free-text answer or score is copied into the URL or browser history.
+  function visit(target, source, route) {
+    const here = location.hash.slice(1);
+    if (here === target || !source) return false;
+    const from = history.state?.catalogFrom;
+    if (source.matches(".book-back,[data-step-move]") && from === target) {
+      history.back();
+      return true;
+    }
+    if (
+      source.closest(".course-tabs") &&
+      ["domains", "domains/routes", "domains/topics"].includes(target)
+    ) {
+      history.replaceState({ catalogFrom: from }, "", "#" + target);
+      route();
+      return true;
+    }
+    if (
+      !/^(ai|domains)(\/|$)/.test(target) &&
+      !(target.startsWith("book/") && ["explore", "books"].includes(here))
+    )
+      return false;
+    if (
+      source.hasAttribute("data-step-move") &&
+      target.startsWith("domains/R")
+    ) {
+      history.replaceState({ catalogFrom: from }, "", "#" + target);
+      route();
+      return true;
+    }
+    if (
+      ["ai", "domains", "explore", "books", "book"].includes(here.split("/")[0])
+    ) {
+      const left = {
+        y: scrollY,
+        width: innerWidth,
+        query: $(".search input")?.value || "",
+        tier: $("[data-tier][aria-pressed=true]")?.dataset.tier,
+        open: Array.from(
+          main.querySelectorAll(
+            ".topic-back details,.map-foot details,.map-options details,.chapter-group",
+          ),
+          (d) => d.open,
+        ),
+        revealed: !!$(".topic-back:not([hidden])"),
+        focus: target,
+        offset: source.getBoundingClientRect().top,
+      };
+      history.replaceState({ ...history.state, catalogView: left }, "");
+    }
+    history.pushState({ catalogFrom: here }, "", "#" + target);
+    route();
+    return true;
+  }
+  function restoreView() {
+    const left = history.state?.catalogView;
+    if (!left) return;
+    if (left.tier)
+      Array.from(main.querySelectorAll("[data-tier]"))
+        .find((b) => b.dataset.tier === left.tier)
+        ?.click();
+    const input = $(".search input");
+    if (input && left.query) {
+      input.value = left.query;
+      input.dispatchEvent(new Event("input"));
+    }
+    if (left.revealed && $(".topic-back[hidden]") && !$("#reply"))
+      $("#show-back")?.click();
+    main
+      .querySelectorAll(
+        ".topic-back details,.map-foot details,.map-options details,.chapter-group",
+      )
+      .forEach((d, i) => {
+        if (i < left.open.length) d.open = left.open[i];
+      });
+    const pin = Array.from(main.querySelectorAll("[data-nav]")).find(
+      (el) => el.dataset.nav === left.focus && el.getClientRects().length,
+    );
+    if (pin) {
+      scrollBy(
+        0,
+        pin.getBoundingClientRect().top -
+          (innerWidth === left.width ? left.offset : innerHeight / 4),
+      );
+      pin.focus({ preventScroll: true });
+    } else scrollTo(0, left.y || 0);
+  }
+  return {
+    gateways,
+    recordLinks,
+    search,
+    show,
+    preview,
+    visit,
+    restoreView,
+    wordLink: routes.wordLink,
+    bookPane: routes.bookPane,
+    bookCounts: routes.bookCounts,
+  };
+}

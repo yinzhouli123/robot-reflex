@@ -1,0 +1,339 @@
+[
+  {
+    "id": "collision",
+    "title": "碰撞检测",
+    "question": "两个端点都没撞，中间呢？",
+    "goal": "从模型外形查到整段运动，定位漏掉的碰撞。",
+    "ids": [
+      "planning-scene",
+      "collision-geometry",
+      "self-collision",
+      "clearance",
+      "continuous-collision",
+      "fcl",
+      "configuration-space",
+      "frame-transform"
+    ],
+    "takeaway": "先对照相机和障碍清单，再叠加碰撞模型。核对报告中的两个部件，沿整段运动查最小间隙。",
+    "paths": [
+      "L06",
+      "L03"
+    ],
+    "tasks": [
+      "S02"
+    ],
+    "shelf": "运动基础"
+  },
+  {
+    "id": "planning",
+    "title": "路径规划",
+    "question": "两条绕障路线，怎么选？",
+    "goal": "先排除走不通的路，再比较代价和用时。",
+    "ids": [
+      "configuration-space",
+      "rrt",
+      "continuous-collision",
+      "path-cost",
+      "time-parameterization",
+      "planning-scene",
+      "clearance",
+      "toppra",
+      "jerk"
+    ],
+    "takeaway": "先在关节空间排除会碰撞的路段，再按同一套权重比较代价。选定路径后，另算能跑多快。",
+    "paths": [
+      "L06",
+      "L07",
+      "L21"
+    ],
+    "tasks": [
+      "S02"
+    ],
+    "shelf": "运动基础"
+  },
+  {
+    "id": "kinematics",
+    "title": "运动学",
+    "question": "看得见的杯子，手能够到吗？",
+    "goal": "把相机里的目标换到底座系，再判断可达性和运动方向。",
+    "ids": [
+      "frame-transform",
+      "forward-kinematics",
+      "inverse-kinematics",
+      "jacobian",
+      "singularity",
+      "hand-eye-calibration",
+      "configuration-space",
+      "retargeting"
+    ],
+    "takeaway": "先把目标换到底座系，检查臂展和关节限制。即使能到那个点，也要检查末端还能向哪个方向动。",
+    "paths": [
+      "L02",
+      "L03",
+      "L05"
+    ],
+    "tasks": [
+      "S01"
+    ],
+    "shelf": "运动基础"
+  },
+  {
+    "id": "dynamics",
+    "title": "动力学",
+    "question": "换了负载，机械臂为什么下垂？",
+    "goal": "逐项检查模型、重力、摩擦和加速时需要的力矩。",
+    "ids": [
+      "model-alignment",
+      "gravity-compensation",
+      "damping",
+      "system-identification",
+      "inverse-dynamics",
+      "stiffness",
+      "gmo",
+      "leso"
+    ],
+    "takeaway": "先核对关节顺序和负载参数。静止时查重力补偿，匀速时查摩擦，加速时再算惯性项。",
+    "paths": [
+      "L01",
+      "L08",
+      "L09"
+    ],
+    "tasks": [
+      "S03"
+    ],
+    "shelf": "运动基础"
+  },
+  {
+    "id": "control",
+    "title": "控制理论",
+    "question": "松手后，关节为什么还在抖？",
+    "goal": "分清传感器毛刺、阈值切换和回拉振荡。",
+    "ids": [
+      "low-pass-filter",
+      "deadband",
+      "hysteresis",
+      "stiffness",
+      "damping",
+      "backward-difference",
+      "hold",
+      "impedance-control",
+      "admittance-control",
+      "rate-limiting"
+    ],
+    "takeaway": "把原始读数、模式切换和关节位置画在同一时间轴。先找毛刺和反复切换，再看回拉后的振荡是否衰减。",
+    "paths": [
+      "L08",
+      "L10",
+      "L26"
+    ],
+    "tasks": [
+      "S03"
+    ],
+    "shelf": "运动基础"
+  },
+  {
+    "id": "drag",
+    "title": "零力拖动",
+    "question": "没人推，手臂为什么自己动了？",
+    "goal": "从负载、残差到起拖和回锁，找出误触发在哪里出现。",
+    "ids": [
+      "gravity-compensation",
+      "gmo",
+      "leso",
+      "low-pass-filter",
+      "hysteresis",
+      "deadband",
+      "hold",
+      "drag",
+      "blend"
+    ],
+    "paths": [
+      "L09",
+      "L10",
+      "L26"
+    ],
+    "tasks": [
+      "S03"
+    ],
+    "takeaway": "先对比静止与换向残差，再对照无接触噪声和最轻推力。记录起拖、回锁时刻与触发证据，分开检查误触和漏检。",
+    "shelf": "感知、操作与学习"
+  },
+  {
+    "id": "grasp",
+    "title": "视觉与抓取",
+    "question": "看准了，杯子为什么拿不稳？",
+    "goal": "先确认三维落点，再看接触、夹持和滑移。",
+    "ids": [
+      "hand-eye-calibration",
+      "frame-transform",
+      "inverse-kinematics",
+      "clearance",
+      "tactile-sensing",
+      "force-feedback",
+      "failure-recovery"
+    ],
+    "paths": [
+      "L04",
+      "L05",
+      "L11"
+    ],
+    "tasks": [
+      "S01"
+    ],
+    "takeaway": "用固定目标检验手眼变换，分开核对进场前的几何和闭合后的指尖信号。最后比较物体与手指的相对运动。",
+    "shelf": "感知、操作与学习"
+  },
+  {
+    "id": "capture",
+    "title": "遥操作与数采",
+    "question": "换个人戴，动作还能对上吗？",
+    "goal": "把穿戴标定、手势映射和同一拍的数据连起来。",
+    "ids": [
+      "retargeting",
+      "force-feedback",
+      "tactile-sensing",
+      "timestamp",
+      "clock-synchronization",
+      "time-alignment",
+      "data-collection",
+      "latency"
+    ],
+    "paths": [
+      "L12",
+      "L13"
+    ],
+    "tasks": [
+      "S04"
+    ],
+    "takeaway": "先对齐佩戴姿态，再用指尖接触验证映射。分别标出曝光、到达、操作、执行时刻，单独标记接管、重置与恢复。",
+    "shelf": "感知、操作与学习"
+  },
+  {
+    "id": "policy",
+    "title": "具身学习",
+    "question": "换个杯子，策略还会抓吗？",
+    "goal": "从示范覆盖、动作窗口到闭环成功率，看懂策略边界。",
+    "ids": [
+      "data-collection",
+      "imitation-learning",
+      "action-chunking",
+      "out-of-distribution",
+      "sim-to-real",
+      "model-alignment",
+      "failure-recovery"
+    ],
+    "paths": [
+      "L14",
+      "L15",
+      "L16",
+      "L17"
+    ],
+    "tasks": [
+      "S05"
+    ],
+    "takeaway": "先按独立回合与物体划分样本。检查训练标签和执行动作是否同义，再分开报告自主完成、人工接管和失败类型。",
+    "shelf": "感知、操作与学习"
+  },
+  {
+    "id": "mobility",
+    "title": "移动与平衡",
+    "question": "小车怎么转，双足怎么站？",
+    "goal": "用两类底盘对照运动约束，再检查定位、转弯和支撑。",
+    "ids": [
+      "differential-drive",
+      "wheel-odometry",
+      "frame-transform",
+      "time-alignment",
+      "clearance",
+      "path-cost",
+      "inverse-dynamics"
+    ],
+    "paths": [
+      "L18",
+      "L19",
+      "L20"
+    ],
+    "tasks": [
+      "S06",
+      "S07"
+    ],
+    "takeaway": "轮式平台先查轮径、里程与全局定位，再看足迹和转弯条件。腿足要同时检查足底支撑、质心速度与下一步可达性。",
+    "shelf": "感知、操作与学习"
+  },
+  {
+    "id": "bus",
+    "title": "控制接口与总线",
+    "question": "能读状态，为什么手指没动？",
+    "goal": "沿指令从控制器、接口归属追到总线字段与读回。",
+    "ids": [
+      "state-interface",
+      "command-interface",
+      "interface-claim",
+      "allowlist",
+      "clamping",
+      "rate-limiting",
+      "pdo-mapping",
+      "stale-hold"
+    ],
+    "paths": [
+      "L22",
+      "L24"
+    ],
+    "tasks": [
+      "S08"
+    ],
+    "takeaway": "对同一个关节和同一时刻，记录目标、仲裁、限幅、写接口和实际报文。标出首个不同的值，再核对驱动模式与反馈。",
+    "shelf": "系统工程"
+  },
+  {
+    "id": "runtime",
+    "title": "实时与通信",
+    "question": "平均跑得快，哪一拍超时了？",
+    "goal": "先查消息能否到达，再查时钟、调度、缓存与截止期。",
+    "ids": [
+      "qos-compatibility",
+      "mutually-exclusive-group",
+      "timestamp",
+      "clock-synchronization",
+      "latency",
+      "jitter",
+      "deadline-miss",
+      "shared-memory",
+      "zero-copy"
+    ],
+    "paths": [
+      "L23",
+      "L22"
+    ],
+    "tasks": [
+      "S08"
+    ],
+    "takeaway": "先确认端点匹配和回调可执行，再分解源时间、排队、计算与写出。把漏期样本单列，核对队列和缓冲区所有权。",
+    "shelf": "系统工程"
+  },
+  {
+    "id": "delivery",
+    "title": "整机部署与排障",
+    "question": "昨天能跑，今天变了什么？",
+    "goal": "对齐配置和构建产物，复现断流与恢复，再设计回归。",
+    "ids": [
+      "build-context",
+      "bind-mount",
+      "job-dependency",
+      "build-artifact",
+      "model-alignment",
+      "stale-hold",
+      "failure-recovery"
+    ],
+    "paths": [
+      "L25",
+      "L24",
+      "L17"
+    ],
+    "tasks": [
+      "S08"
+    ],
+    "takeaway": "对照实际生效配置和构建产物标识。先用同一录包找出首处行为差异，再用在环试验核对真实时序和恢复边界。",
+    "shelf": "系统工程"
+  }
+]

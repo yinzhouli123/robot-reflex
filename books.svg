@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 104">
+  <defs>
+    <linearGradient id="shine" x2=".8" y2="1">
+      <stop stop-color="white" stop-opacity=".15"/>
+      <stop offset=".6" stop-color="white" stop-opacity="0"/>
+      <stop offset="1" stop-color="#001d23" stop-opacity=".15"/>
+    </linearGradient>
+    <linearGradient id="spine">
+      <stop stop-color="#071829" stop-opacity=".27"/>
+      <stop offset=".45" stop-color="#fff" stop-opacity=".16"/>
+      <stop offset=".8" stop-color="#09231e" stop-opacity=".23"/>
+      <stop offset="1" stop-color="#051f22" stop-opacity=".32"/>
+    </linearGradient>
+    <pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r=".8" fill="#fff" opacity=".35"/>
+    </pattern>
+    <g id="binding">
+      <rect y="4" width="80" height="100" rx="5" fill="#233534"/>
+      <rect x="3" y="91" width="76" height="11" rx="3" fill="#f7efd9"/>
+      <path d="M6 100h69" stroke="#c3bca8" stroke-width=".8"/>
+      <rect width="80" height="98" rx="5" fill="currentColor"/>
+      <rect width="80" height="98" rx="5" fill="url(#shine)"/>
+      <rect x="9" y="4" width="69" height="90" fill="url(#grid)"/>
+      <path d="M9 0H5Q0 0 0 6v92q1-4 7-4h2Z" fill="url(#spine)"/>
+      <path d="M18 13h14m4 0h3" stroke="#fff" opacity=".82" stroke-width="2.7" stroke-linecap="round"/>
+      <path d="M54 88h16" stroke="#fff" opacity=".7" stroke-width="1.7"/>
+    </g>
+  </defs>
+  <g id="collision" stroke-linejoin="round" stroke-linecap="round">
+    <use href="#binding" color="#016757"/>
+    <g transform="rotate(-30 43 50)" stroke="#f2fff6">
+      <path d="M34 10v8h18v-8M28 18h30v10H28z" fill="#f2fff6" stroke-width="2"/>
+      <path d="M31 29 21 39v15l6 5m28-30 10 10v15l-6 5" fill="none" stroke-width="5"/>
+      <rect x="32" y="49" width="22" height="22" rx="3" fill="#d4fc77" stroke="none"/>
+      <rect x="28" y="45" width="30" height="30" rx="5" fill="none" stroke-dasharray="3 4" stroke="#e4ff94" stroke-width="2"/>
+    </g>
+    <path d="m32 70-4 6m-1-11-9 2m6-7-4-2" stroke="#ffe280" stroke-width="2.8"/>
+  </g>
+  <g id="planning" stroke-linecap="round">
+    <use href="#binding" color="#344e92"/>
+    <path d="M32 23h16v22H32zm17 31h16v20H49z" fill="#9dbbff"/>
+    <path d="M23 78 65 25" stroke="#eefaff" stroke-width="2" stroke-dasharray="3 5" opacity=".55"/>
+    <path d="M22 78H34Q40 78 40 72V56Q40 49 47 49H59Q66 49 66 41V25" stroke-width="4" fill="none" stroke="#fffbe5"/>
+    <circle cx="22" cy="78" r="5" fill="#fffbe5"/>
+    <circle cx="65" cy="25" r="8" fill="#e2fc7b"/>
+    <circle cx="65" cy="25" r="3" fill="#344e92"/>
+  </g>
+  <g id="kinematics" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#binding" color="#913f27"/>
+    <path d="M21 57a33 33 0 0 1 47 23M23 35A26 26 0 0 1 70 41" stroke="#ffbd81" fill="none" stroke-width="2" stroke-dasharray="3 4"/>
+    <path d="M30 74 46 34l20 14M21 79h18" stroke-width="8" stroke="#fff9e5" fill="none"/>
+    <g fill="#ffca79" stroke="#853721" stroke-width="2.3">
+      <circle cx="46" cy="34" r="9"/><circle cx="30" cy="74" r="7"/>
+    </g>
+    <circle cx="46" cy="34" r="3" fill="#823d2a"/>
+    <path d="M63 45l-6 9 3 7m10-12 2 8-5 6" fill="none" stroke="#fff9e5" stroke-width="3.6"/>
+    <path d="M20 45h8m-4-4v8" stroke="#ffeaa6" stroke-width="2"/>
+  </g>
+  <g id="dynamics" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#binding" color="#544183"/>
+    <path d="M26 29v42m-9 3h18" stroke="#c3baff" stroke-width="5"/>
+    <path d="m26 39 34-10" stroke="#fff6db" stroke-width="8"/>
+    <circle cx="26" cy="39" r="9" fill="#fff5d8"/><circle cx="26" cy="39" r="4" fill="#544183"/>
+    <path d="M60 28v16m-8 2h16v13H52z" fill="#ffc96b" stroke="#ffc96b" stroke-width="3"/>
+    <path d="M59 65v13m-6-6 6 6 6-6" stroke="#fff6db" stroke-width="3" fill="none"/>
+    <path d="M32 56q12-4 13-16m-5 6 5-6 4 6" fill="none" stroke="#ffc96b" stroke-width="2.5"/>
+  </g>
+  <g id="control" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#binding" color="#095a6f"/>
+    <path d="M20 26v49h49" fill="none" stroke="#96dbe6" stroke-width="2"/>
+    <path d="M20 47h50" stroke="#fff" stroke-dasharray="3 4" stroke-width="2.3" opacity=".85"/>
+    <path d="M20 66C26 66 24 24 31 24S37 62 43 62s5-24 11-24 5 11 9 11l6-2" fill="none" stroke="#dcfc7e" stroke-width="3.8"/>
+    <circle cx="31" cy="24" r="4.5" fill="#fff"/>
+  </g>
+  <g id="generic"><use href="#binding" color="#226758"/><path d="m24 45 19-10 19 10-19 10Zm0 10 19 10 19-10m-38 10 19 10 19-10" fill="none" stroke="#d4fc77" stroke-width="4"/></g>
+  <g id="drag"><use href="#binding" color="#63376c"/><g stroke-linejoin="round" fill="none" stroke="#fff9e5" stroke-linecap="round" stroke-width="3.2"><path d="M19 78h26m-13-2L22 44l25-14 12 15" stroke-width="7"/><circle cx="23" cy="44" r="6" fill="#dfff80" stroke-width="1.5"/><path d="m51 51 9-6 9 2M27 60h40m-6-6 6 6-6 6" stroke-width="3"/><path d="M50 60h17m-6-6 6 6-6 6" stroke="#ffcc70"/></g></g>
+  <g id="grasp"><use href="#binding" color="#137476"/><g stroke-linejoin="round" fill="none" stroke="#fff9e5" stroke-linecap="round" stroke-width="3.2"><path d="M20 36V24h13m19 0h13v12M20 62v12h13m19 0h13V62"/><path d="M30 44 43 36l13 8v14l-13 8-13-8zM43 50l13-6m-13 6-13-6m13 6v16" stroke="#ffda78"/><circle cx="43" cy="50" r="3" fill="#fff"/></g></g>
+  <g id="capture"><use href="#binding" color="#2c568c"/><g stroke-linejoin="round" fill="none" stroke="#fff9e5" stroke-linecap="round" stroke-width="3.2"><path d="M17 37h8l6-9 7 18 6-12h23M17 66h15l5-8 6 15 5-11h18"/><path d="M31 23v51m17-51v51" stroke-dasharray="2 5" stroke-width="2" stroke="#88e6ff"/><circle cx="31" cy="28" r="4" fill="#dfff80" stroke-width="1.5"/><circle cx="48" cy="62" r="4" fill="#dfff80" stroke-width="1.5"/></g></g>
+  <g id="policy"><use href="#binding" color="#804431"/><g stroke-linejoin="round" fill="none" stroke="#fff9e5" stroke-linecap="round" stroke-width="3.2"><path d="M24 47q6-30 40-19M24 47Q48 34 64 51M24 47q5 22 39 26" stroke="#f8c284" stroke-dasharray="4 6"/><path d="M24 47q19 13 40 4" stroke-width="5"/><rect x="18" y="40" width="13" height="13" rx="4" fill="#fff"/><circle cx="62" cy="52" r="6" fill="#dfff80" stroke-width="1.5"/></g></g>
+  <g id="mobility"><use href="#binding" color="#2f5f46"/><g stroke-linejoin="round" fill="none" stroke="#fff9e5" stroke-linecap="round" stroke-width="3.2"><path d="M19 57h48m-44 14h40M20 35l18-9 19 8-13 15" stroke="#b7e8d3" stroke-dasharray="3 5"/><path d="M27 46h26l6 10v7H24v-9zM33 46v-7h8v7" stroke-width="4"/><circle cx="31" cy="65" r="6" fill="#dfff80" stroke-width="1.5"/><circle cx="52" cy="65" r="6" fill="#dfff80" stroke-width="1.5"/></g></g>
+  <g id="bus"><use href="#binding" color="#663e8a"/><g stroke-linejoin="round" fill="none" stroke="#fff9e5" stroke-linecap="round" stroke-width="3.2"><path d="M22 26h40v48H22M31 26v13m0 22v13m15-48v13m0 22v13" stroke="#cfbdee"/><rect x="24" y="40" width="28" height="21" rx="4" stroke-width="4"/><path d="M31 51h12m-5-5 5 5-5 5" stroke="#e1ff82"/></g></g>
+  <g id="runtime"><use href="#binding" color="#155662"/><g stroke-linejoin="round" fill="none" stroke="#fff9e5" stroke-linecap="round" stroke-width="3.2"><path d="M20 32h12v-8h18v8h16M20 71h23v-8h16v8h7" stroke-width="3.6"/><circle cx="44" cy="47" r="14" fill="#174857"/><path d="M44 39v9l7 4" stroke="#ceff8f"/><circle cx="44" cy="47" r="2" fill="#dfff80" stroke-width="1.5"/></g></g>
+  <g id="delivery"><use href="#binding" color="#72532a"/><g stroke-linejoin="round" fill="none" stroke="#fff9e5" stroke-linecap="round" stroke-width="3.2"><path d="M20 34l23-12 22 12-22 12zM20 34v27l23 13V46m22-12v20m-31-27 21 12v9"/><path d="m51 64 5 5 11-13" stroke="#e1ff8d" stroke-width="5"/></g></g>
+</svg>

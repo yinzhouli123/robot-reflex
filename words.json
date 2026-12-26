@@ -1,0 +1,4518 @@
+[
+  {
+    "id": "hysteresis",
+    "line": "反馈与实时",
+    "source": "零力拖动的手感设计",
+    "term_en": "hysteresis",
+    "term_zh": "迟滞",
+    "criterion": "当噪声让开关来回跳时，把两条切换线放在抖动范围外，避免误切，同时检查最轻的有效动作能否越线。",
+    "example": "抖动落在 0.04 到 0.06 rad/s。设起拖线 0.08、回锁线 0.03，轻推到 0.09 仍能起拖。",
+    "confusable": "普通状态保持只说明状态没变。这里要查的是，往上切和往下切是否用了不同的门槛。",
+    "added_at": "2026-12-26",
+    "life_title": "房间里的暖气",
+    "robot_title": "零力拖动",
+    "analogy": "低于 18°C 开暖气，高于 22°C 关。20°C 时沿用之前的状态。",
+    "intuition": "两条线靠得太近会误切，离得太远又会漏掉轻推。",
+    "boundary": "如果噪声与有效动作落在同一段读数里，单靠两条线未必能区分。还要看持续时间或另一种信号。",
+    "reverse": {
+      "question": "这台水泵的停泵线怎么调？",
+      "given": "补水时，浪涌读到 52 cm 不能停，平稳升到 51 cm 必须停。控制器只看当前读数，高于停泵线就停。",
+      "choices": [
+        {
+          "text": "设为 50 cm",
+          "why": "平稳到 51 cm 能停，但浪涌到 52 cm 也会误停。"
+        },
+        {
+          "text": "设为 51 cm",
+          "why": "要高于阈值才停。51 cm 不会停，52 cm 的浪涌反而会触发。"
+        },
+        {
+          "text": "只调这条线无解",
+          "why": "挡住浪涌要求停泵线至少 52 cm，及时停泵又要求低于 51 cm。需要额外信息来区分两种情况。"
+        },
+        {
+          "text": "设为 53 cm",
+          "why": "浪涌不会触发，但平稳到 51 cm 也停不下来。"
+        }
+      ],
+      "answer": 2
+    },
+    "cue": "起拖和回锁各用一道门槛",
+    "branch": "零力拖动",
+    "field": {
+      "question": "起拖线和回锁线，哪组能用？",
+      "given": "阴影内抖动不能切换。轻推到 0.09 rad/s 要起拖，松手到 0.02 rad/s 要回锁。",
+      "choices": [
+        "0.05 / 0.03",
+        "0.08 / 0.03",
+        "0.10 / 0.03",
+        "0.08 / 0.05"
+      ],
+      "answer": 1,
+      "why": "抖动在 0.04 到 0.06 之间。起拖线 0.08 挡得住抖动，也能被轻推越过。回锁线 0.03 只在松手后被越过。",
+      "pitfalls": [
+        "起拖线落在抖动区，读数到 0.06 就会误起拖。",
+        "",
+        "轻推只到 0.09，越不过 0.10 的起拖线。",
+        "回锁线落在抖动区，拖动时降到 0.04 就会误回锁。"
+      ],
+      "next": "在仿真中回放两遍同一段噪声，分别从保持、拖动开始。再检查轻推和松手各触发一次。",
+      "english": "With speed fluctuating between 0.04 and 0.06 rad/s, test a drag threshold of 0.08 and a release threshold of 0.03 rad/s. Verify both initial modes, a gentle push and a release.",
+      "plot": {
+        "type": "noise",
+        "unit": "rad/s",
+        "values": [
+          0.04,
+          0.06,
+          0.05,
+          0.04,
+          0.09,
+          0.06,
+          0.04,
+          0.05,
+          0.06,
+          0.02
+        ],
+        "low": 0.04,
+        "high": 0.06,
+        "points": [
+          4,
+          9
+        ]
+      }
+    },
+    "training": "decision",
+    "guide": {
+      "what": "给开启和退出设置不同的门槛。",
+      "why": "同一条线附近稍有波动，模式就可能来回跳。",
+      "how": "先量抖动范围，把两条线分放两侧，再用最轻的有效动作试一次。",
+      "deeper": "误切和漏触发无法同时消除时，再研究延时判定或额外传感器。"
+    }
+  },
+  {
+    "id": "deadband",
+    "line": "反馈与实时",
+    "source": "零力拖动的手感设计",
+    "term_en": "deadband",
+    "term_zh": "死区",
+    "criterion": "当零点附近有噪声时，忽略小输入，避免静止时微动。",
+    "example": "底盘遥控器把微小偏移归零，停车时不再慢慢挪动。",
+    "confusable": "迟滞需要记住前态，静态死区无需记忆。",
+    "added_at": "2026-12-26",
+    "life_title": "游戏手柄",
+    "robot_title": "摇杆遥操",
+    "analogy": "摇杆松手后偏了 1%，游戏把中心 2% 以内都当成零。",
+    "intuition": "小输入落在零响应区内，输出都为零。",
+    "boundary": "这个范围内有意忽略输入。出了范围后速度增长多快，还要看另外的映射规则。",
+    "reverse": {
+      "question": "调大归零范围，能解决吗？",
+      "given": "空秤偶尔跳到 +3 g。要求空秤始终显示 0，同时能分辨 +2 g 的药材。只允许扩大对称归零区。",
+      "choices": [
+        {
+          "text": "单靠归零区无解",
+          "why": "盖住 3 g 的漂移，2 g 的小物件也会被抹掉。"
+        },
+        {
+          "text": "设为 ±1 g",
+          "why": "1 g 的范围盖不住 3 g 漂移。"
+        },
+        {
+          "text": "设为 ±2 g",
+          "why": "2 g 的药材已经被归零，3 g 漂移仍会显示。"
+        },
+        {
+          "text": "设为 ±3 g",
+          "why": "空秤稳定了，但连 2 g 药材也会被当成零。"
+        }
+      ],
+      "answer": 0
+    },
+    "cue": "摇杆偏移在 2% 内一律不动",
+    "branch": "零力拖动",
+    "field": {
+      "question": "要消掉漂移，摇杆死区设多大？",
+      "given": "松手后，原始读数在 −2% 到 +1% 之间。轻推到 ±3% 必须有输出。绝对值不超过死区时输出零。选最小整数百分比。",
+      "choices": [
+        "2%",
+        "1%",
+        "3%",
+        "4%"
+      ],
+      "answer": 0,
+      "why": "要包住负向漂移，死区至少是 2%。设成 3% 连最轻的有效输入也会被滤掉。",
+      "next": "慢扫摇杆中心，叠加原始输入和速度指令。",
+      "english": "The stick drifts from −2% to +1% at rest. A symmetric 2% deadband suppresses the drift and preserves a deliberate ±3% input."
+    },
+    "guide": {
+      "what": "让摇杆中心附近的小输入归零。",
+      "why": "松手后读数也可能有偏差，底盘会悄悄移动。",
+      "how": "记录松手时的最大偏移，选能压住漂移又保留微操的范围。",
+      "deeper": "要兼顾小动作手感时，再看零点校准和死区外的连续映射。"
+    }
+  },
+  {
+    "id": "hold",
+    "line": "反馈与实时",
+    "source": "零力拖动的手感设计",
+    "term_en": "hold",
+    "term_zh": "保持模式",
+    "criterion": "当松手后需要姿态稳定时，锁定参考位置，避免漂移。",
+    "example": "在 30° 松手，关节偏到 31° 后，电机往 30° 拉回。",
+    "confusable": "保持模式把关节拉回锚点。拖动模式让人手改变它的位置。",
+    "added_at": "2026-12-26",
+    "life_title": "稳住相机取景",
+    "robot_title": "关节回锁",
+    "analogy": "镜头对准钟楼，手肘被碰后，你把钟楼移回画面中央。",
+    "intuition": "目标位置不变，受扰后主动纠偏。",
+    "boundary": "你可以靠眼睛修正构图。关节控制器只守住选定的角度，拍摄对象移动时它不会自动跟拍。",
+    "reverse": {
+      "question": "升降桌为何越压越低？",
+      "given": "保存高度时桌面在 75 cm。受压后传感器依次读到 74、73 cm，屏幕上的目标也随之下降，电机按高度差回正。",
+      "choices": [
+        {
+          "text": "电机力量不足",
+          "why": "电机即使更强，目标与实测相等也不会收到回正请求。"
+        },
+        {
+          "text": "目标始终是 75 cm",
+          "why": "屏幕显示目标已经随桌面下降。"
+        },
+        {
+          "text": "传感器读数没变化",
+          "why": "传感器确实记录到了两次下降。"
+        },
+        {
+          "text": "保存值被反复改写",
+          "why": "每次受压后都把当前位置存成新高度，回正误差就消失了。"
+        }
+      ],
+      "answer": 3
+    },
+    "cue": "关节受扰后回到松手时的角度",
+    "branch": "零力拖动",
+    "field": {
+      "question": "开着保持模式，为什么推到哪停在哪？",
+      "given": "松手时关节在 30°。后来实测依次为 31°、32°，日志里的目标也逐拍变成 31°、32°。只有位置回正项。",
+      "choices": [
+        "刚度太小，增大即可",
+        "实测角始终等于松手角",
+        "误差的符号写反了",
+        "目标每拍都被实测覆盖"
+      ],
+      "answer": 3,
+      "why": "目标跟着实测走，误差一直是零。只增大刚度也得不到回到 30° 的力矩。",
+      "next": "看松手瞬间的目标角是否固定，再核对误差符号。",
+      "english": "The hold reference was overwritten with the measured position on every cycle. Latch the release angle and check the position error during a disturbance."
+    },
+    "aliases": [
+      "锁定"
+    ],
+    "guide": {
+      "what": "松手后让关节守住某个姿态。",
+      "why": "目标若一直跟着实测走，偏移后就没有回正的依据。",
+      "how": "记住松手角度，观察受扰后目标是否仍固定。",
+      "deeper": "姿态仍下垂或振荡时，再查重力补偿、刚度和阻尼。"
+    }
+  },
+  {
+    "id": "drag",
+    "line": "反馈与实时",
+    "source": "零力拖动的手感设计",
+    "term_en": "drag",
+    "term_zh": "拖动模式",
+    "criterion": "当人手要引导关节时，减弱旧位置约束，避免持续回拉。",
+    "example": "示教时从 30° 推到 45°，机械臂不再把手拉回起点。",
+    "confusable": "拖动模式允许人手引导。保持模式会抵抗偏离锚点的运动。",
+    "added_at": "2026-12-26",
+    "life_title": "一起搬桌子",
+    "robot_title": "徒手示教",
+    "analogy": "两个人搬桌子，搭档托住重量，跟着你的手转向。",
+    "intuition": "手持续决定运动方向，旧位置的约束减弱。",
+    "boundary": "搭档能猜到目的地。机械臂只需顺应外力，仍可保留阻尼和运动限制。",
+    "reverse": {
+      "question": "手停在窗帘中间，电机应做什么？",
+      "given": "随手模式只在手移动时按同方向助力。",
+      "choices": [
+        {
+          "text": "继续全开",
+          "why": "全开属于预设行程。"
+        },
+        {
+          "text": "停止助力",
+          "why": "手不动，助力条件消失。"
+        },
+        {
+          "text": "自动回原位",
+          "why": "这会抵抗手的引导。"
+        },
+        {
+          "text": "反向加速",
+          "why": "与同方向助力相反。"
+        }
+      ],
+      "answer": 1
+    },
+    "cue": "示教时顺着手移动，不往起点拉",
+    "branch": "零力拖动",
+    "field": {
+      "question": "哪一项还在把手拉回起点？",
+      "given": "已抵消重力。人手推到 45° 后静止，控制器仍按 30° 计算回正力。",
+      "choices": [
+        "黏性阻尼项",
+        "未补偿的重力",
+        "旧锚点的刚度项",
+        "速度测量噪声"
+      ],
+      "answer": 2,
+      "why": "静止时黏性阻尼为零，仍然存在 15° 的位置偏差。题设明确由旧目标计算回正力。",
+      "next": "对照模式切换前后的锚点和位置误差，检查拖动时是否仍锁定旧目标。",
+      "english": "The arm pulls back during drag mode. Check whether the position reference is still latched."
+    },
+    "aliases": [
+      "拖动"
+    ],
+    "guide": {
+      "what": "让手臂能被人带到新位置。",
+      "why": "保持原有目标会让操作者一直对抗回拉力。",
+      "how": "在仿真里减弱旧目标的约束，比较推行与停下时的力矩。",
+      "deeper": "拖动费劲或切换有冲击时，再看摩擦、补偿和模式交接。"
+    }
+  },
+  {
+    "id": "stiffness",
+    "line": "反馈与实时",
+    "source": "零力拖动的手感设计",
+    "term_en": "stiffness",
+    "term_zh": "刚度",
+    "criterion": "当比较回拉强弱时，固定偏移并静止，避免混入速度效应。",
+    "example": "末端静止偏移 2 mm 需 4 N，偏移 4 mm 需 8 N。",
+    "confusable": "黏性阻尼取决于速度，静止时该项为零。",
+    "added_at": "2026-12-26",
+    "life_title": "两根弹簧",
+    "robot_title": "末端柔顺性",
+    "analogy": "两根弹簧都拉长 1 cm。静止时越费力的那根越硬。",
+    "intuition": "停下来比较，单位位移对应的力越大，刚度越高。",
+    "boundary": "这里用的是小范围线性关系。换个方向或姿态，机械臂的等效刚度可能改变。",
+    "reverse": {
+      "question": "哪张坐垫的平均刚度更高？",
+      "given": "两张坐垫都从零载荷压下 3 cm。稳定后甲需 60 N，乙需 30 N。",
+      "choices": [
+        {
+          "text": "乙，是甲的两倍",
+          "why": "把力和位移的比值颠倒了。"
+        },
+        {
+          "text": "甲，是乙的两倍",
+          "why": "位移相同，甲的维持力是乙的两倍。"
+        },
+        {
+          "text": "两张一样",
+          "why": "位移相同，维持力却不同。"
+        },
+        {
+          "text": "还要知道下压速度",
+          "why": "这里测的是静态平均刚度。"
+        }
+      ],
+      "answer": 1
+    },
+    "cue": "静止时比较偏移与恢复力",
+    "branch": "柔顺与力控",
+    "field": {
+      "question": "传感器有零偏，还能算刚度吗？",
+      "given": "静止拉开 2 mm 读到 7 N，拉开 4 mm 读到 11 N。弹性线性，传感器有未知的固定偏置。",
+      "choices": [
+        "3.5 N/mm",
+        "2 N/mm",
+        "2.75 N/mm",
+        "必须先知道零偏"
+      ],
+      "answer": 1,
+      "why": "用两点之差消掉固定偏置。力增加 4 N，位移增加 2 mm，斜率是 2 N/mm。",
+      "next": "多测几个静止点，检查力与位移的斜率是否一致。",
+      "english": "The constant load-cell offset cancels when taking differences. A 4 N increase over 2 mm gives a stiffness of 2 N/mm."
+    },
+    "guide": {
+      "what": "判断偏离一点时会被拉回多用力。",
+      "why": "同样碰到物体，有的手臂会让开，有的会顶得很紧。",
+      "how": "比较两个静止位置的力差与位移差。",
+      "deeper": "不同姿态或方向手感不同时，再看刚度矩阵和坐标变换。"
+    }
+  },
+  {
+    "id": "damping",
+    "line": "反馈与实时",
+    "source": "零力拖动的手感设计",
+    "term_en": "damping",
+    "term_zh": "阻尼",
+    "criterion": "当关节反复摆动时，施加与速度相反的阻力，减少振荡。",
+    "example": "同一角度下，关节转得越快，反向力矩越大。",
+    "confusable": "位移决定弹簧的回拉力，速度决定黏性阻尼的阻力。",
+    "added_at": "2026-12-26",
+    "life_title": "在水里划手",
+    "robot_title": "关节消振",
+    "analogy": "在水里划手，划得越快越费劲。停稳后阻力消失。",
+    "intuition": "阻力与运动方向相反，运动能量逐渐耗散。",
+    "boundary": "水阻未必与速度成正比。这里的关节用线性黏性阻尼，速度翻倍时阻尼力矩也翻倍。",
+    "reverse": {
+      "question": "闭门器能把门推回去吗？",
+      "given": "门停在半开处，没有风，合页无摩擦。去掉回位弹簧，只留下理想黏性阻尼器。",
+      "choices": [
+        {
+          "text": "加大阻尼就会关",
+          "why": "阻尼再大，静止时与速度成正比的力矩仍为零。"
+        },
+        {
+          "text": "减小阻尼就会关",
+          "why": "减小阻力并不会提供推动门的力矩。"
+        },
+        {
+          "text": "会缓慢自动打开",
+          "why": "题设没有任何让门向外转动的驱动力。"
+        },
+        {
+          "text": "门会留在原处",
+          "why": "去掉弹簧就少了回位力，阻尼只在有运动时起作用。"
+        }
+      ],
+      "answer": 3
+    },
+    "cue": "转得越快，反向力矩越大",
+    "branch": "柔顺与力控",
+    "field": {
+      "question": "只改阻尼，哪段力矩会变？",
+      "given": "仿真只改线性黏性阻尼系数，其他参数不变。比较同一角度下的静止段和匀速段，速度轨迹相同。",
+      "choices": [
+        "只有匀速段",
+        "只有静止段",
+        "两段都会",
+        "两段都不变"
+      ],
+      "answer": 0,
+      "why": "黏性阻尼取决于速度，静止时阻尼力矩为零。静止下垂要另查重力补偿和位置误差。",
+      "next": "取相同角度、不同速度的两段数据，比较反向力矩。",
+      "english": "Changing viscous damping affects torque at nonzero velocity. A static torque deficit calls for a separate gravity or position check."
+    },
+    "guide": {
+      "what": "给运动增加与速度相反的阻力。",
+      "why": "回拉力会让关节来回摆，阻尼能消耗运动能量。",
+      "how": "在仿真中保持刚度不变，比较不同阻尼下的回摆次数和停稳时间。",
+      "deeper": "静止时仍有偏差，另查负载和回正力。要定量调节再看阻尼比。"
+    }
+  },
+  {
+    "id": "blend",
+    "line": "反馈与实时",
+    "source": "Isaac-ROS-5-SafetyController · 精读",
+    "term_en": "blend",
+    "term_zh": "加权混合",
+    "criterion": "当两路参考需要交接时，渐变权重，避免硬切换。",
+    "example": "当前位置 10°，策略给 30°。策略占 25%，混合目标为 15°。",
+    "confusable": "变化率限制约束每秒能改多少，混合只决定各路占比。",
+    "added_at": "2026-12-26",
+    "life_title": "咖啡调配",
+    "robot_title": "策略接管",
+    "analogy": "一杯饮料里，牛奶占四分之三，咖啡占四分之一。",
+    "intuition": "两路输入按各自权重共同决定输出。",
+    "boundary": "饮品口感不一定线性变化。这里线性相加的是两个角度，权重突然改变仍会造成跳变。",
+    "reverse": {
+      "question": "合成后这个像素是多少？",
+      "given": "原图为 100，滤镜图为 200。按 70% 原图、30% 滤镜图线性混合。",
+      "choices": [
+        {
+          "text": "170",
+          "why": "两路权重用反了。"
+        },
+        {
+          "text": "150",
+          "why": "这是各取一半。"
+        },
+        {
+          "text": "130",
+          "why": "70 加 60 等于 130。"
+        },
+        {
+          "text": "60",
+          "why": "只保留了滤镜图的贡献。"
+        }
+      ],
+      "answer": 2
+    },
+    "cue": "按权重合成两路不同的目标角",
+    "branch": "安全与限幅",
+    "field": {
+      "question": "这一拍给关节多少度？",
+      "given": "当前位置 10°，策略目标 30°。按 75% 和 25% 混合。",
+      "choices": [
+        "20°",
+        "25°",
+        "7.5°",
+        "15°"
+      ],
+      "answer": 3,
+      "why": "10° × 75% + 30° × 25% = 15°。",
+      "next": "分别记录混合前、混合后、限幅后的参考角。",
+      "english": "With a 25% policy weight, the blended reference should be 15° before clamping."
+    },
+    "guide": {
+      "what": "让两路控制目标平滑交接。",
+      "why": "两个目标相差很远时，直接切换会产生跳变。",
+      "how": "从旧目标权重为一开始，逐步把权重转给新目标。",
+      "deeper": "姿态跨越角度边界时，再研究角度或旋转插值。"
+    }
+  },
+  {
+    "id": "rate-limiting",
+    "line": "反馈与实时",
+    "source": "Isaac-ROS-5-SafetyController · 精读",
+    "term_en": "rate limiting",
+    "term_zh": "变化率限制",
+    "criterion": "当目标跳变太快时，限制单位时间增量，避免突跳。",
+    "example": "夹爪目标从 10 mm 跳至 50 mm，每秒至多增加 10 mm。",
+    "confusable": "幅值限幅只看上下界，不管从哪里跳过来。",
+    "added_at": "2026-12-26",
+    "life_title": "床头调光灯",
+    "robot_title": "夹爪开合",
+    "analogy": "台灯每秒最多亮 20 个百分点，从 10% 调到 90% 至少要 4 秒。",
+    "intuition": "目标可以很远，每一步能走的距离有限。",
+    "boundary": "灯的亮度接近显示值。开度指令受限后，手指的实际速度还要看驱动和负载。",
+    "reverse": {
+      "question": "两秒后，音量最多到几格？",
+      "given": "从 20 格调到 80 格，每秒最多增加 5 格。",
+      "choices": [
+        {
+          "text": "30 格",
+          "why": "20 加两次 5，最多 30。"
+        },
+        {
+          "text": "25 格",
+          "why": "只算了一秒。"
+        },
+        {
+          "text": "10 格",
+          "why": "这是增量，缺少初始值。"
+        },
+        {
+          "text": "80 格",
+          "why": "这是最终目标。"
+        }
+      ],
+      "answer": 0
+    },
+    "cue": "每秒最多多开 10 mm",
+    "branch": "安全与限幅",
+    "field": {
+      "question": "半秒后，开度指令最大是多少？",
+      "given": "起点 10 mm，目标 50 mm。每秒最多增大 10 mm。",
+      "choices": [
+        "5 mm",
+        "20 mm",
+        "15 mm",
+        "50 mm"
+      ],
+      "answer": 2,
+      "why": "半秒最多增加 5 mm，加上初值 10 mm 得到 15 mm。",
+      "next": "按真实循环间隔计算单拍允许增量，再对比输出差分。",
+      "english": "Check the rate limiter against the measured cycle time. The opening command should not exceed 15 mm after 0.5 s."
+    },
+    "guide": {
+      "what": "限制每秒能把目标改动多少。",
+      "why": "即使起点和终点都合规，一拍跳过去也可能过快。",
+      "how": "把速率上限乘以实际周期，得到本次允许的最大改变量。",
+      "deeper": "频繁触发时，再检查周期抖动和参考轨迹的速度规划。"
+    }
+  },
+  {
+    "id": "out-of-distribution",
+    "line": "反馈与实时",
+    "source": "Isaac-ROS-5-SafetyController · 精读",
+    "term_en": "out-of-distribution (OOD)",
+    "term_zh": "分布外",
+    "criterion": "当输入超出训练覆盖范围时，单独验证，避免沿用原成功率。",
+    "example": "训练集只含哑光木块，测试时换成透明玻璃杯。",
+    "confusable": "超速告警只覆盖某一种异常。画面或物体材质也可能偏离训练范围。",
+    "added_at": "2026-12-26",
+    "life_title": "第一次看雪景",
+    "robot_title": "抓取策略泛化",
+    "analogy": "只看过晴天街道的孩子，第一次见到大雪盖住路标。",
+    "intuition": "先看训练时覆盖了什么，再看新输入。",
+    "boundary": "陌生场景也可能判断正确。一次失败或一次高置信输出，都不足以单独判断样本是否在分布外。",
+    "reverse": {
+      "question": "哪张票据超出了训练字体范围？",
+      "given": "识别器只见过宋体和黑体，字号不限。",
+      "choices": [
+        {
+          "text": "小号宋体",
+          "why": "宋体在已知范围内。"
+        },
+        {
+          "text": "大号黑体",
+          "why": "题目已覆盖各种字号。"
+        },
+        {
+          "text": "加了边框的宋体",
+          "why": "边框改变了版面，字体仍是宋体。"
+        },
+        {
+          "text": "手写收据",
+          "why": "手写体不在已知字体内。"
+        }
+      ],
+      "answer": 3
+    },
+    "cue": "测试物体的材质从未在训练中出现",
+    "branch": "安全与限幅",
+    "field": {
+      "question": "抓不好玻璃块，能怪材质吗？",
+      "given": "同形同姿态。训练用亮光木块，测试暗光玻璃块时成功率下降。单独检查材质影响，比较哪组？",
+      "choices": [
+        "亮光木块与暗光玻璃",
+        "亮光木块与亮光玻璃",
+        "亮光木块与暗光木块",
+        "两组暗光玻璃"
+      ],
+      "answer": 1,
+      "why": "题设中光照和材质同时变了。先固定光照与几何外形，只切换材质，再比较结果。",
+      "next": "固定外形和姿态，交叉测试两种材质与两种光照，分别统计成功率。",
+      "english": "Lighting and material both changed. Hold lighting, pose and shape fixed, then compare matching wood and glass objects before blaming the material."
+    },
+    "aliases": [
+      "OOD"
+    ],
+    "guide": {
+      "what": "判断新输入是否超出模型见过的范围。",
+      "why": "旧测试集上的成功率未必能代表新光照、新材质。",
+      "how": "固定其他条件，只换一种因素，分组记录成功和失败。",
+      "deeper": "准备上线新环境时，再看数据覆盖、置信度校准和异常输入检测。"
+    }
+  },
+  {
+    "id": "stale-hold",
+    "line": "反馈与实时",
+    "source": "实施方案 · 安全层构造场景",
+    "term_en": "stale hold",
+    "term_zh": "输入过期保持",
+    "criterion": "当上游断更且约定冻结目标时，保留有效值，避免按旧速度继续外推。",
+    "example": "指令超过 100 ms 未更新，仿真手冻结最后的有效目标。",
+    "confusable": "普通保持可主动进入，过期保持由数据年龄触发。",
+    "added_at": "2026-12-26",
+    "life_title": "断更的天气屏",
+    "robot_title": "遥操指令过期",
+    "analogy": "天气屏断网后保留最后的读数，旁边标出已过期。",
+    "intuition": "输入太旧时，沿用最后一次可信的目标。",
+    "boundary": "屏幕只显示数字。机器人保持旧目标还可能继续施力，不能把目标冻结等同于机械停止。",
+    "reverse": {
+      "question": "公交屏断更后该显示什么？",
+      "given": "约定超时后保留最后有效读数并标记过期。上次显示还有 8 分钟，之后断网 3 分钟。",
+      "choices": [
+        {
+          "text": "5 分钟，已过期",
+          "why": "减去 3 分钟做了外推。"
+        },
+        {
+          "text": "8 分钟，已过期",
+          "why": "保留旧值并告知它已过期。"
+        },
+        {
+          "text": "0 分钟，已过期",
+          "why": "归零改变了最后读数。"
+        },
+        {
+          "text": "8 分钟，实时",
+          "why": "数值正确，状态标记错误。"
+        }
+      ],
+      "answer": 1
+    },
+    "cue": "指令过期后冻结最后的目标",
+    "branch": "安全与限幅",
+    "field": {
+      "question": "过期后，仿真手的目标是多少？",
+      "given": "约定超出 100 ms 冻结有效目标。上一目标 35°，已过 120 ms，实测 32°。",
+      "choices": [
+        "35°",
+        "32°",
+        "0°",
+        "120°"
+      ],
+      "answer": 0,
+      "why": "冻结的是最后一次有效目标 35°。32° 是实测角，120 ms 是消息年龄。",
+      "next": "同时记录指令年龄、目标角和实测角，确认冻结对象。",
+      "english": "The command is 120 ms old. Verify that stale hold retains the last valid target of 35°, and log the measured angle separately."
+    },
+    "usage": {
+      "label": "输入过期保持",
+      "purpose": "断更时冻结哪个值"
+    },
+    "guide": {
+      "what": "在约定的断更策略下冻结上次有效目标。",
+      "why": "上游停发后，继续沿旧速度外推会让目标继续走。",
+      "how": "在仿真中注入一次断更，核对超时点和冻结的是哪个值。",
+      "deeper": "不同机构应使用哪种降级方式，需要单独评估失效后果。"
+    }
+  },
+  {
+    "id": "allowlist",
+    "line": "反馈与实时",
+    "source": "实施方案 · 安全层构造场景",
+    "term_en": "allowlist",
+    "term_zh": "白名单",
+    "criterion": "当只有指定对象可写入时，逐项放行，避免未知对象被默认接受。",
+    "example": "写入端只接受名单里的两个关节名，新关节默认拒绝。",
+    "confusable": "限幅改变数值，白名单决定能否通过。",
+    "added_at": "2026-12-26",
+    "life_title": "活动签到名单",
+    "robot_title": "接口写入权限",
+    "analogy": "门口只让签到名单里的人进入，新面孔默认不能进。",
+    "intuition": "默认拒绝，逐项放行已声明的对象。",
+    "boundary": "列入名单只说明有资格进入。通过的命令还要另行检查数值范围和时效。",
+    "reverse": {
+      "question": "新号码第一次来电会怎样？",
+      "given": "手机只接通已保存的联系人。这个号码没保存，也没被单独拉黑。",
+      "choices": [
+        {
+          "text": "被拦截",
+          "why": "名单之外默认拦下。"
+        },
+        {
+          "text": "正常接通",
+          "why": "只在默认放行时才成立。"
+        },
+        {
+          "text": "响铃一次再挂断",
+          "why": "没有约定响铃次数。"
+        },
+        {
+          "text": "自动存入通讯录",
+          "why": "名单不会因一次来电自动扩充。"
+        }
+      ],
+      "answer": 0
+    },
+    "cue": "只放行名单中列出的关节名",
+    "branch": "安全与限幅",
+    "field": {
+      "question": "哪个请求能通过名称检查？",
+      "given": "只允许精确匹配 finger_1 和 finger_2。大小写敏感。",
+      "choices": [
+        "finger_3",
+        "Finger_1",
+        "finger_01",
+        "finger_2"
+      ],
+      "answer": 3,
+      "why": "只有 finger_2 与一个已列出的名字完全相同。",
+      "next": "把大小写变化和未知关节加入测试，确认默认拒绝。",
+      "english": "Check the joint allowlist with exact names, case variants and an unknown joint. Unknown names must be rejected."
+    },
+    "usage": {
+      "label": "白名单",
+      "purpose": "决定谁可以写入"
+    },
+    "guide": {
+      "what": "只让事先列出的对象通过检查。",
+      "why": "新设备或拼错的名称可能被误当成合法对象。",
+      "how": "列出允许的标识，并测试未知项、近似拼写和大小写变化。",
+      "deeper": "设备经常变动时，再考虑权限边界和配置同步。"
+    }
+  },
+  {
+    "id": "clamping",
+    "line": "反馈与实时",
+    "source": "实施方案 · 安全层构造场景",
+    "term_en": "clamping",
+    "term_zh": "限幅",
+    "criterion": "当目标有上下界时，把越界值截到边界，避免发送范围外的目标。",
+    "example": "仿真关节只接受 0° 到 90°，110° 的请求被截到 90°。",
+    "confusable": "变化率限制还要看上一拍，幅值截断只看当前值。",
+    "added_at": "2026-12-26",
+    "life_title": "调温旋钮",
+    "robot_title": "仿真关节限幅",
+    "analogy": "空调允许设定 16 到 30°C。拨到 35°C，面板只显示 30°C。",
+    "intuition": "越出边界的值贴到最近的边界上。",
+    "boundary": "面板设定值和实际室温可能不同。同样，截断目标角也不能保证实测角始终在界内。",
+    "reverse": {
+      "question": "相册最后显示多大？",
+      "given": "缩放范围 50% 到 300%，超出就取最近边界。用户请求 420%。",
+      "choices": [
+        {
+          "text": "420%",
+          "why": "超过允许范围。"
+        },
+        {
+          "text": "50%",
+          "why": "这是下界。"
+        },
+        {
+          "text": "300%",
+          "why": "420% 超过了上界。"
+        },
+        {
+          "text": "120%",
+          "why": "规则没有把数值循环折回。"
+        }
+      ],
+      "answer": 2
+    },
+    "cue": "把越界的关节角截到最近边界",
+    "branch": "安全与限幅",
+    "field": {
+      "question": "哪组是限幅后的目标？",
+      "given": "允许范围 0° 到 90°，越界值取最近边界。依次请求 −5°、40°、110°。",
+      "choices": [
+        "5°、40°、90°",
+        "0°、40°、110°",
+        "0°、40°、90°",
+        "0°、0°、90°"
+      ],
+      "answer": 2,
+      "why": "−5° 贴下界，110° 贴上界。40° 已在范围内。",
+      "next": "给上下界各写一个越界测试，再测一个区间内的值。",
+      "english": "Test command clamping with −5°, 40° and 110°. Expect 0°, 40° and 90° respectively."
+    },
+    "guide": {
+      "what": "把超范围的命令压回最近边界。",
+      "why": "用户给的目标可能超过软件允许的工作范围。",
+      "how": "分别试一个低于下限、位于范围内和超过上限的值。",
+      "deeper": "控制器长期顶住上限时，再查积分饱和和轨迹可行性。"
+    }
+  },
+  {
+    "id": "timestamp",
+    "line": "总线与状态",
+    "source": "末端集成指南 · 时间戳与接口",
+    "term_en": "timestamp",
+    "term_zh": "时间戳",
+    "criterion": "当需要还原采样顺序时，记录采集时刻，避免把到达顺序当成采样顺序。",
+    "example": "图像在第 12 ms 曝光，第 19 ms 到达，采样时刻写 12 ms。",
+    "confusable": "序号只表达顺序，不能直接给出采样时刻。",
+    "added_at": "2026-12-26",
+    "life_title": "晚发的旅行照",
+    "robot_title": "相机采样",
+    "analogy": "照片晚上发给你，拍摄时间仍是早上 8 点。",
+    "intuition": "把时间记在事件发生的那一刻。",
+    "boundary": "照片还可能记录修改时间。机器人消息也要说明时钟来源和打点位置，单个数字不保证时间准确。",
+    "reverse": {
+      "question": "哪件包裹先被取走？",
+      "given": "甲 9:15 收到通知，取件后延迟 8 分钟才通知。乙 9:12 收到通知，延迟 2 分钟。",
+      "choices": [
+        {
+          "text": "乙早 3 分钟",
+          "why": "这是通知的先后，未扣掉各自延迟。"
+        },
+        {
+          "text": "两件同时",
+          "why": "两次实际取件相隔 3 分钟。"
+        },
+        {
+          "text": "甲早 3 分钟",
+          "why": "甲在 9:07 取走，乙在 9:10 取走。两条通知的顺序刚好相反。"
+        },
+        {
+          "text": "甲早 6 分钟",
+          "why": "6 分钟是两次通知延迟之差。"
+        }
+      ],
+      "answer": 2
+    },
+    "cue": "保留传感器采集那一刻的时间",
+    "branch": "多源对时",
+    "field": {
+      "question": "两帧图，先拍到的是哪一帧？",
+      "given": "同一时钟。甲在 18 ms 到达，传输用 9 ms。乙在 15 ms 到达，传输用 2 ms。传输用时从采样算起。",
+      "choices": [
+        "乙早 3 ms",
+        "甲早 4 ms",
+        "乙早 4 ms",
+        "同时采样"
+      ],
+      "answer": 1,
+      "why": "反推采样时刻，甲为 9 ms，乙为 13 ms。乙虽然先到，拍摄却更晚。",
+      "next": "在日志里分开记录采样时间和接收时间，注明两者的时钟来源。",
+      "english": "Frame A was captured at 9 ms and frame B at 13 ms. Sort by acquisition timestamps even though frame B arrived first."
+    },
+    "usage": {
+      "label": "时间戳",
+      "purpose": "记录哪一刻"
+    },
+    "guide": {
+      "what": "给一条数据标明事件发生的时刻。",
+      "why": "先收到的图像可能反而拍得更晚。",
+      "how": "区分采样、发布和接收时间，配对时选对事件和时钟。",
+      "deeper": "多机采集时，再看硬件时间戳与时钟同步。"
+    }
+  },
+  {
+    "id": "clock-synchronization",
+    "line": "总线与状态",
+    "source": "末端集成指南 · 时间戳与接口",
+    "term_en": "clock synchronization",
+    "term_zh": "时钟同步",
+    "criterion": "当多机时钟有偏差时，校准时基，避免把钟差当成传输延迟。",
+    "example": "同一脉冲到来时，B 机比参考机快 7 ms，先校正两机时钟偏差。",
+    "confusable": "时间对齐处理样本对应关系，同步处理时钟本身。",
+    "added_at": "2026-12-26",
+    "life_title": "合影前对表",
+    "robot_title": "多机采集",
+    "analogy": "拍合影前，两位摄影师用同一个标准时间校准相机。",
+    "intuition": "先让不同设备用同一把时间尺。",
+    "boundary": "两台相机对好表也可以先后按快门。时钟一致并不保证采样同时发生。",
+    "reverse": {
+      "question": "终点钟怎么调才能和起点钟一致？",
+      "given": "同一次报时，起点钟显示 10:00:00，终点钟显示 09:59:58。",
+      "choices": [
+        {
+          "text": "终点钟拨慢 2 秒",
+          "why": "差距会增至 4 秒。"
+        },
+        {
+          "text": "终点钟拨快 58 秒",
+          "why": "会越过参考时刻。"
+        },
+        {
+          "text": "只调拍照间隔",
+          "why": "采样频率不会消除钟差。"
+        },
+        {
+          "text": "终点钟拨快 2 秒",
+          "why": "终点钟慢了 2 秒。"
+        }
+      ],
+      "answer": 3
+    },
+    "cue": "校正两台主机的时钟偏差",
+    "branch": "多源对时",
+    "field": {
+      "question": "B 机的读数该怎么校正？",
+      "given": "同一脉冲到达两机，A 记 100 ms，B 记 107 ms。以 A 为准，假设偏差恒定。",
+      "choices": [
+        "B 减 7 ms",
+        "B 加 7 ms",
+        "B 减 107 ms",
+        "B 不变"
+      ],
+      "answer": 0,
+      "why": "同一事件被 B 记晚了 7 ms。减掉偏差后两边都读 100 ms。",
+      "next": "用较晚的另一对同步脉冲复测，区分固定偏差和时钟漂移。",
+      "english": "Clock B leads A by 7 ms. Compare a later pulse pair to check whether the clock offset drifts."
+    },
+    "guide": {
+      "what": "让多台设备的时间可以直接比较。",
+      "why": "两台机器的钟有差，传输延迟就可能算错。",
+      "how": "让它们同时记录同一个脉冲，比较偏差及偏差随时间的变化。",
+      "deeper": "钟差持续变化时，再研究漂移估计和对时协议。"
+    }
+  },
+  {
+    "id": "time-alignment",
+    "line": "总线与状态",
+    "source": "末端集成指南 · 时间戳与接口",
+    "term_en": "time alignment",
+    "term_zh": "时间对齐",
+    "criterion": "当各路采样时刻错开时，按时间配对或插值，避免拼出错位动作。",
+    "example": "图像在 5 ms，指位在 0 和 10 ms 采样，用插值补出同期指位。",
+    "confusable": "时钟同步后，两路采样仍可能不在同一时刻。",
+    "added_at": "2026-12-26",
+    "life_title": "骑行照片配路线",
+    "robot_title": "图像与指位配对",
+    "analogy": "照片拍在两次定位之间，按时间比例估算当时骑到了哪里。",
+    "intuition": "两串已经对时的数据，要配到同一时刻。",
+    "boundary": "插值是假设两次采样之间变化足够平滑。遇到突然接触，插值可能抹掉真正的突变。",
+    "reverse": {
+      "question": "视频到第 3 秒，该配哪段声音？",
+      "given": "录音和视频已对时，录音轨比视频早开始 2 秒。",
+      "choices": [
+        {
+          "text": "录音第 1 秒",
+          "why": "减反了，录音开始得更早。"
+        },
+        {
+          "text": "录音第 5 秒",
+          "why": "视频开始时，录音已经走了 2 秒。"
+        },
+        {
+          "text": "录音第 3 秒",
+          "why": "忽略了起点偏移。"
+        },
+        {
+          "text": "录音第 6 秒",
+          "why": "起点差是 2 秒，不是倍率。"
+        }
+      ],
+      "answer": 1
+    },
+    "cue": "按图像时刻插值得到同期指位",
+    "branch": "多源对时",
+    "field": {
+      "question": "这帧图应该配多少度？",
+      "given": "时钟已同步。指位在 0 ms 为 10°，10 ms 为 30°。按线性插值对齐到 5 ms。",
+      "choices": [
+        "10°",
+        "30°",
+        "15°",
+        "20°"
+      ],
+      "answer": 3,
+      "why": "5 ms 恰好在中间，10° 加上角度差的一半，得到 20°。",
+      "next": "保留插值用的左右时间戳，检查目标时刻有没有落在区间外。",
+      "english": "Interpolate finger position at the 5 ms image timestamp. Verify that both neighboring samples bracket the image."
+    },
+    "guide": {
+      "what": "把来自不同时刻的观测配到同一时刻。",
+      "why": "相机和手套即使共用时钟，采样点也未必重合。",
+      "how": "选定参考时刻，按时间戳找相邻样本，再配对或插值。",
+      "deeper": "采样很稀或动作突变时，再检查插值误差和丢帧。"
+    }
+  },
+  {
+    "id": "latency",
+    "line": "总线与状态",
+    "source": "末端集成指南 · 时间戳与接口",
+    "term_en": "latency",
+    "term_zh": "延迟",
+    "criterion": "当操作反馈慢时，测同一帧的端到端耗时，避免用帧率代替响应时间。",
+    "example": "相机在第 8 ms 曝光，第 43 ms 画面出现在遥操屏上。",
+    "confusable": "抖动描述耗时波动，固定延迟也可能很大。",
+    "added_at": "2026-12-26",
+    "life_title": "球赛直播",
+    "robot_title": "遥操画面",
+    "analogy": "球已经进门，你的直播画面两秒后才显示进球。",
+    "intuition": "跟踪同一件事从起点到终点用了多久。",
+    "boundary": "直播链路有许多环节。测得端到端耗时，还不能断定其中多少来自网络。",
+    "reverse": {
+      "question": "你这一单等了多久？",
+      "given": "10:02 下单，10:06 做好，10:09 拿到手。量下单到取餐的总耗时。",
+      "choices": [
+        {
+          "text": "7 分钟",
+          "why": "从下单到拿到手一共 7 分钟。"
+        },
+        {
+          "text": "4 分钟",
+          "why": "只算到做好。"
+        },
+        {
+          "text": "3 分钟",
+          "why": "只算了做好到取餐。"
+        },
+        {
+          "text": "9 分钟",
+          "why": "下单时间是 10:02。"
+        }
+      ],
+      "answer": 0
+    },
+    "cue": "同一帧从曝光到显示的耗时",
+    "branch": "实时与调度",
+    "field": {
+      "question": "这一帧的端到端延迟是多少？",
+      "given": "时钟已同步。曝光 8 ms，编码完成 18 ms，接收 32 ms，显示 43 ms。",
+      "choices": [
+        "43 ms",
+        "14 ms",
+        "35 ms",
+        "11 ms"
+      ],
+      "answer": 2,
+      "why": "端到端要覆盖曝光到显示的整条链路。43 − 8 = 35 ms。",
+      "next": "用帧号串起采集、编码、接收和显示，逐段比较耗时。",
+      "english": "Frame latency is 35 ms from capture to display. Break it down by frame ID across encoding, transport and rendering."
+    },
+    "guide": {
+      "what": "量一个事件从发生到被使用要多久。",
+      "why": "画面帧率很高，操作者仍然可能看到过去的动作。",
+      "how": "沿同一帧的编号对齐采集、传输和显示时刻。",
+      "deeper": "平均值正常却偶尔很慢时，再看高分位延迟与队列等待。"
+    }
+  },
+  {
+    "id": "jitter",
+    "line": "总线与状态",
+    "source": "末端集成指南 · 时间戳与接口",
+    "term_en": "jitter",
+    "term_zh": "抖动",
+    "criterion": "当平均周期达标却忽快忽慢时，检查逐拍间隔，避免均值掩盖波动。",
+    "example": "控制周期目标 10 ms，实测 6 ms 和 14 ms 交替出现。",
+    "confusable": "延迟衡量等待时长，抖动衡量时间变化。",
+    "added_at": "2026-12-26",
+    "life_title": "不准点的公交",
+    "robot_title": "控制循环",
+    "analogy": "公交平均 10 分钟一班，实际却要么等 6 分钟，要么等 14 分钟。",
+    "intuition": "平均值相同，每一拍的间隔也能忽长忽短。",
+    "boundary": "公交的原因可能是路况。控制周期波动也有多种原因，单看间隔无法定位到某个线程。",
+    "reverse": {
+      "question": "哪组节拍有周期波动？",
+      "given": "四组数据都给出了相邻两声的时间间隔。",
+      "choices": [
+        {
+          "text": "1、1、1 秒",
+          "why": "间隔恒定。"
+        },
+        {
+          "text": "1.2、1.2、1.2 秒",
+          "why": "间隔偏长但稳定。"
+        },
+        {
+          "text": "0.8、0.8、0.8 秒",
+          "why": "间隔偏短但稳定。"
+        },
+        {
+          "text": "0.8、1.2、1.0 秒",
+          "why": "间隔在变化，即使平均为 1 秒。"
+        }
+      ],
+      "answer": 3
+    },
+    "cue": "平均周期不变，逐拍间隔忽长忽短",
+    "branch": "实时与调度",
+    "field": {
+      "question": "每拍偏离目标最多多少？",
+      "given": "目标周期 10 ms。记录的是相邻两次启动的间隔。",
+      "choices": [
+        "0 ms",
+        "4 ms",
+        "8 ms",
+        "14 ms"
+      ],
+      "answer": 1,
+      "why": "6 ms 和 14 ms 都离目标 4 ms。平均是 10 ms，峰峰差是 8 ms。",
+      "next": "导出相邻启动时间差，分别报告最大绝对偏差和峰峰差。",
+      "english": "The loop averages 10 ms but alternates between 6 and 14 ms. Report maximum absolute period error and peak-to-peak jitter.",
+      "plot": {
+        "type": "period",
+        "unit": "ms",
+        "values": [
+          6,
+          14,
+          6,
+          14,
+          6,
+          14
+        ],
+        "target": 10
+      }
+    },
+    "guide": {
+      "what": "看每一拍与目标周期相差多少。",
+      "why": "快一拍、慢一拍会相互抵消，平均值仍能达标。",
+      "how": "画出相邻启动间隔，比较偏差峰值和分布。",
+      "deeper": "要找偶发抖动时，再看调度跟踪、抢占和阻塞。"
+    }
+  },
+  {
+    "id": "command-interface",
+    "line": "总线与状态",
+    "source": "末端集成指南 · 时间戳与接口",
+    "term_en": "command_interface",
+    "term_zh": "命令接口",
+    "criterion": "当下发期望值时，核对可写通道和单位，避免把反馈通道当成目标入口。",
+    "example": "控制器通过 command_interface 写入 0.6 rad 的关节目标。",
+    "confusable": "command_interface 写目标，state_interface 读反馈。两路都可能叫 position。",
+    "added_at": "2026-12-26",
+    "life_title": "烤箱设定面板",
+    "robot_title": "写入关节目标",
+    "analogy": "烤箱面板上按下 180°C，你写入了希望达到的温度。",
+    "intuition": "沿着从控制器到执行器的方向看目标值。",
+    "boundary": "旋钮刻度只有温度。机器人的目标也可能是速度或力矩，要结合接口类型和单位解读。",
+    "reverse": {
+      "question": "洗衣机显示 40°C，水已经热了吗？",
+      "given": "面板刚写入目标 40°C。最近一次水温读数是 22°C，采样发生在改设置之前。",
+      "choices": [
+        {
+          "text": "现在一定是 40°C",
+          "why": "目标值只说明设定了什么温度。"
+        },
+        {
+          "text": "现在一定是 22°C",
+          "why": "旧温度无法证明当前温度。"
+        },
+        {
+          "text": "只能确认目标已改",
+          "why": "确定当前温度还要看设定之后的新测量。"
+        },
+        {
+          "text": "加热器一定坏了",
+          "why": "没有新的温度或加热状态，不能据此下故障结论。"
+        }
+      ],
+      "answer": 2
+    },
+    "cue": "向硬件接口写入关节目标角",
+    "branch": "控制接口",
+    "field": {
+      "question": "上层说发了 40°，驱动收到了吗？",
+      "given": "规划目标 40°，限幅后 35°。控制器写入 35°，编码器读到 32°。缺少驱动接收日志。哪项有证据？",
+      "choices": [
+        "驱动已收到 40°",
+        "关节已执行到 35°",
+        "实际下发的是 32°",
+        "写入 35°，驱动收包未知"
+      ],
+      "answer": 3,
+      "why": "写入命令接口只确认控制器写了什么。到驱动的传输、驱动执行和传感器反馈还需逐层核对。",
+      "next": "对齐同一拍的限幅输出、写接口值、驱动收包序号和编码器反馈。",
+      "english": "The controller wrote 35 degrees after clamping. The encoder reads 32 degrees. Confirm receipt at the drive with a matching command sequence number."
+    },
+    "usage": {
+      "label": "command_interface",
+      "purpose": "写关节目标"
+    },
+    "aliases": [
+      "command interface",
+      "ros2_control",
+      "写目标",
+      "指令接口",
+      "命令接口"
+    ],
+    "guide": {
+      "what": "把期望位置、速度或力矩写给硬件侧。",
+      "why": "规划器的输出可能经过限幅，写出的目标与原请求不同。",
+      "how": "对照关节名和单位，沿同一拍核对限幅结果和写入值。",
+      "deeper": "接口里有值而驱动没动时，再查硬件写周期与驱动收包。"
+    }
+  },
+  {
+    "id": "state-interface",
+    "line": "总线与状态",
+    "source": "末端集成指南 · 时间戳与接口",
+    "term_en": "state_interface",
+    "term_zh": "状态接口",
+    "criterion": "当检查跟踪效果时，读取实测反馈，避免把目标已下发当成动作已完成。",
+    "example": "控制器从 state_interface 读回编码器角度，再判断关节是否到位。",
+    "confusable": "同是 position，state_interface 读当前角度，command_interface 写期望角度。",
+    "added_at": "2026-12-26",
+    "life_title": "冰箱温度显示",
+    "robot_title": "读取关节反馈",
+    "analogy": "冰箱设到 4°C，屏幕上的实测温度仍有 8°C。",
+    "intuition": "从硬件读回发生了什么。",
+    "boundary": "状态值可能来自测量或估计，也可能已经过期。读到了数值，还得确认它的来源和时间。",
+    "reverse": {
+      "question": "跑步机现在真到 8 km/h 了吗？",
+      "given": "设定速度 8 km/h，测速轮上一帧也为 8 km/h。拔掉传感器后屏幕一直显示旧值。",
+      "choices": [
+        {
+          "text": "现在的速度未知",
+          "why": "断开后只有旧读数，实际速度可能保持，也可能已变化。"
+        },
+        {
+          "text": "肯定还在 8 km/h",
+          "why": "显示没有变不等于新测量也相同。"
+        },
+        {
+          "text": "已经停止",
+          "why": "传感器断开不说明传送带停下。"
+        },
+        {
+          "text": "一定在加速",
+          "why": "缺少连续测量，无法断定速度的变化方向。"
+        }
+      ],
+      "answer": 0
+    },
+    "cue": "读取编码器反馈的实际关节角",
+    "branch": "控制接口",
+    "field": {
+      "question": "反馈刚好 60°，能判到位吗？",
+      "given": "目标 60°，容差 1°。要求反馈不超过 20 ms。编码器最后一次采样为 60°，距今 120 ms。",
+      "choices": [
+        "能，角度误差为零",
+        "不能确认，反馈已过期",
+        "确定未到位",
+        "能，刚读过接口"
+      ],
+      "answer": 1,
+      "why": "读到接口的时间和传感器采样的时间不同。旧值符合容差，只能说明采样那一刻到位。",
+      "next": "检查反馈是否更新，再对齐同一时刻的目标与实测角。",
+      "english": "The last encoder sample reads 60 degrees but is 120 ms old. The 20 ms freshness requirement is violated. Verify the sample timestamp before declaring the joint in position."
+    },
+    "usage": {
+      "label": "state_interface",
+      "purpose": "读关节反馈"
+    },
+    "aliases": [
+      "state interface",
+      "ros2_control",
+      "读反馈",
+      "状态接口"
+    ],
+    "guide": {
+      "what": "读取硬件侧提供的关节状态。",
+      "why": "目标已经发出，不能证明关节已经到位。",
+      "how": "对齐目标和最新反馈，先核对时间，再看误差是否在容差内。",
+      "deeper": "反馈过期时，再追踪硬件读取、时间戳与状态发布链路。"
+    }
+  },
+  {
+    "id": "shared-memory",
+    "line": "总线与状态",
+    "source": "iceoryx2 共享内存笔记",
+    "term_en": "shared memory",
+    "term_zh": "共享内存",
+    "criterion": "当同机进程要共用大块数据时，映射同一存储，减少重复搬运。",
+    "example": "相机进程和识别进程映射同一块帧缓冲区。",
+    "confusable": "共享区域内仍可能发生复制，零拷贝强调传递路径。",
+    "added_at": "2026-12-26",
+    "life_title": "共用留言板",
+    "robot_title": "相机缓冲区",
+    "analogy": "两个人站在同一块留言板前，一个写，一个读。",
+    "intuition": "多个参与者访问同一份底层存储。",
+    "boundary": "两个人可能同时擦写白板。共享内存也得规定谁能写、何时能读，以及这帧何时可以回收。",
+    "reverse": {
+      "question": "哪种排班方式只有一份可写原件？",
+      "given": "两家店都需要修改排班，要求修改落在同一份原件上。",
+      "choices": [
+        {
+          "text": "各记一本再汇总",
+          "why": "存在两份原件。"
+        },
+        {
+          "text": "轮流改墙上同一块白板",
+          "why": "两个人直接改同一处。"
+        },
+        {
+          "text": "每天互发复印件",
+          "why": "复印件是独立副本。"
+        },
+        {
+          "text": "各自抄到店里",
+          "why": "抄写产生新副本。"
+        }
+      ],
+      "answer": 1
+    },
+    "cue": "两个进程映射同一帧缓冲区",
+    "branch": "总线与中间件",
+    "field": {
+      "question": "哪项能证明两端共享底层存储？",
+      "given": "同一主机上，两个进程都读到了同一帧图像。",
+      "choices": [
+        "两个虚拟地址相同",
+        "两张图像逐像素相同",
+        "共享映射同一对象的同一区间",
+        "两边的帧号完全相同"
+      ],
+      "answer": 2,
+      "why": "地址属于各自的进程。内容或帧号相同也可能来自复制。",
+      "next": "核对映射对象、偏移和共享标志，再查读写同步方式。",
+      "english": "Verify that both processes use a shared mapping of the same buffer and offset. Check the synchronization protocol."
+    },
+    "usage": {
+      "label": "共享内存",
+      "purpose": "确认两端共用一块存储"
+    },
+    "guide": {
+      "what": "让多个进程访问同一块底层数据。",
+      "why": "大图像反复在进程间复制，会占掉内存带宽。",
+      "how": "确认两端映射了同一对象的同一区域，并约定读写时机。",
+      "deeper": "出现撕裂或偶发旧帧时，再研究同步、所有权和缓冲区复用。"
+    }
+  },
+  {
+    "id": "zero-copy",
+    "line": "总线与状态",
+    "source": "iceoryx2 共享内存笔记",
+    "term_en": "zero-copy",
+    "term_zh": "零拷贝",
+    "criterion": "当大帧交接耗时过长时，借用原缓冲区，减少负载数据复制。",
+    "example": "识别模块借用采集缓冲区，直接读图像像素。",
+    "confusable": "共享内存是载体，零拷贝要检查实际读写路径。",
+    "added_at": "2026-12-26",
+    "life_title": "图书馆借原书",
+    "robot_title": "视觉帧传递",
+    "analogy": "借书时馆员递给你原书，无需逐页复印一本。",
+    "intuition": "交接的是访问权，大块内容留在原处。",
+    "boundary": "书架号本身仍要传递。这里说的零拷贝只覆盖这段图像交接，借阅结束前也不能覆盖原帧。",
+    "reverse": {
+      "question": "交给审核员时，哪种方式没复制图纸？",
+      "given": "允许传递钥匙或位置信息，只统计图纸内容的复制。",
+      "choices": [
+        {
+          "text": "拍照后发给他",
+          "why": "照片是新副本。"
+        },
+        {
+          "text": "复印一份交给他",
+          "why": "产生了完整副本。"
+        },
+        {
+          "text": "给钥匙，让他看原图",
+          "why": "只移交访问权。"
+        },
+        {
+          "text": "逐块扫描后传给他",
+          "why": "分批复制仍有复制。"
+        }
+      ],
+      "answer": 2
+    },
+    "cue": "接收端直接读原始像素缓冲区",
+    "branch": "总线与中间件",
+    "field": {
+      "question": "哪种交接没有复制像素？",
+      "given": "只检查从采集缓冲区到识别模块的这一段，允许传递描述信息。",
+      "choices": [
+        "复制到共享区再读",
+        "借用原帧直到读完",
+        "压缩后写入新缓冲区",
+        "逐行拷入预分配空间"
+      ],
+      "answer": 1,
+      "why": "共享区也可能先复制一次。借用原帧允许移动句柄，像素始终留在原处。",
+      "next": "跟踪大块复制次数和归还时间，确认处理结束前原帧仍有效。",
+      "english": "Trace payload copies from capture to inference. Verify that the borrowed buffer stays valid until the consumer releases it."
+    },
+    "usage": {
+      "label": "零拷贝",
+      "purpose": "跟踪图像有没有被复制"
+    },
+    "guide": {
+      "what": "让下一个模块直接使用已有数据。",
+      "why": "预分配省下了分配开销，仍可能逐帧复制所有像素。",
+      "how": "沿数据通路追踪原缓冲区，确认交接时只转交引用或访问权。",
+      "deeper": "异步处理时，再核对缓冲区何时归还和被覆盖。"
+    }
+  },
+  {
+    "id": "retargeting",
+    "line": "模型与控制",
+    "source": "实施方案 · 周报主题",
+    "term_en": "retargeting",
+    "term_zh": "动作重定向",
+    "criterion": "当示范者和机器人结构不同时，选择要保留的任务特征，避免直接照搬关节角。",
+    "example": "把人手示范映射给三指手，优先保留指尖与杯壁的接触。",
+    "confusable": "逆运动学求给定末端目标对应的关节解，可作为映射中的一步。",
+    "added_at": "2026-12-26",
+    "life_title": "不同身高的舞伴",
+    "robot_title": "人手映射到三指手",
+    "analogy": "两位舞者身高不同，调整各自的步幅，才能同时踩到地标。",
+    "intuition": "身体结构改变时，先确定哪种任务关系不能丢。",
+    "boundary": "三指手未必能复现人手的全部接触。映射时需要取舍，求关节角只是其中一步。",
+    "reverse": {
+      "question": "孩子怎样才能保留原来的和弦？",
+      "given": "手小够不到成人的指法。要求同时按响相同三个音，允许换手指。",
+      "choices": [
+        {
+          "text": "换指法，同时按原来的键",
+          "why": "改变动作方式，保留任务结果。"
+        },
+        {
+          "text": "照搬成人指法漏一个音",
+          "why": "没有达到三个音的要求。"
+        },
+        {
+          "text": "改弹三个邻键",
+          "why": "音高发生变化。"
+        },
+        {
+          "text": "分三次弹原键",
+          "why": "没有保留同时发声。"
+        }
+      ],
+      "answer": 0
+    },
+    "cue": "把五指示范映射到三指机械手",
+    "branch": "灵巧手与遥操",
+    "field": {
+      "question": "哪组指标能验收这次映射？",
+      "given": "五指换成三指，要求保留三处指定接触点。只考核接触位置。",
+      "choices": [
+        "三处指尖到目标点的距离",
+        "人手五指的角度均值",
+        "三指手的关节数量",
+        "腕部转动总时间"
+      ],
+      "answer": 0,
+      "why": "任务约束是三处接触位置。角度相近的手型也可能碰不到目标点。",
+      "next": "把目标接触点和实际指尖变到同一坐标系，逐点计算偏差。",
+      "english": "Evaluate retargeting by per-fingertip contact error in a common frame, not by human joint angles."
+    },
+    "guide": {
+      "what": "把人的动作转到结构不同的机器人上。",
+      "why": "人手和机器手的关节数、长度甚至手指数都可能不同。",
+      "how": "先选要保留的目标，例如接触点，再让机器手满足它。",
+      "deeper": "接触点不能同时满足时，再研究约束、权重和优化。"
+    }
+  },
+  {
+    "id": "tactile-sensing",
+    "line": "模型与控制",
+    "source": "实施方案 · 周报主题",
+    "term_en": "tactile sensing",
+    "term_zh": "触觉感知",
+    "criterion": "当需要定位接触区域时，查看局部压力分布，避免只读总力漏掉偏载。",
+    "example": "夹爪两侧的触觉阵列能分辨接触点偏左还是偏右。",
+    "confusable": "力反馈把力传给操作者，触觉采集本身无需施力给人。",
+    "added_at": "2026-12-26",
+    "life_title": "指腹摸硬币",
+    "robot_title": "夹爪接触分布",
+    "analogy": "用指腹摸硬币，闭着眼也能分辨边缘压在手指哪里。",
+    "intuition": "总力相同，压力分布也可能不同。",
+    "boundary": "人还能综合温度和皮肤拉伸等感觉。单靠法向压力中心移动，不能断定物体一定在滑落。",
+    "reverse": {
+      "question": "哪项记录能定位肩带压在哪儿？",
+      "given": "背包总重相同，要找肩带下压力最大的那一小块。",
+      "choices": [
+        {
+          "text": "背包的总重量",
+          "why": "没有空间分布。"
+        },
+        {
+          "text": "肩带的整体长度",
+          "why": "没有记录压力。"
+        },
+        {
+          "text": "一天内的步数",
+          "why": "不包含接触信息。"
+        },
+        {
+          "text": "肩带下每个小格的压力",
+          "why": "保留了局部读数及位置。"
+        }
+      ],
+      "answer": 3
+    },
+    "cue": "靠指尖阵列定位接触区域",
+    "branch": "灵巧手与遥操",
+    "field": {
+      "question": "接触中心偏向哪一侧？",
+      "given": "左右两个等面积单元对称布置。左侧测得 3 N，右侧 1 N。",
+      "choices": [
+        "偏右",
+        "正中",
+        "无法判断左右",
+        "偏左"
+      ],
+      "answer": 3,
+      "why": "法向力中心向大读数一侧偏移。总力 4 N 本身不包含方向信息。",
+      "next": "把各单元读数按位置加权，画出压力中心随时间的轨迹。",
+      "english": "The left tactile cell reads 3 N and the right reads 1 N. Plot the weighted center of pressure over time."
+    },
+    "guide": {
+      "what": "感知哪里接触、接触分布怎样。",
+      "why": "总握力相同，物体可能只压在某一侧指尖。",
+      "how": "查看触觉阵列，比较各区域的压力和接触中心。",
+      "deeper": "需要判断滑动时，再看剪切力、采样带宽和触觉标定。"
+    }
+  },
+  {
+    "id": "force-feedback",
+    "line": "模型与控制",
+    "source": "实施方案 · 周报主题",
+    "term_en": "force feedback",
+    "term_zh": "力反馈",
+    "criterion": "当操作者需凭手感判断接触时，把远端力映回主手，减少对画面的依赖。",
+    "example": "远端夹爪碰到物体，主手按比例输出阻力。",
+    "confusable": "力传感只负责测量，反馈还需把信号送回作用端。",
+    "added_at": "2026-12-26",
+    "life_title": "赛车方向盘",
+    "robot_title": "遥操作主手",
+    "analogy": "模拟赛车撞上路肩，方向盘给手一股反向扭力。",
+    "intuition": "把远处的接触力变成操作者能感觉到的力。",
+    "boundary": "游戏阻力可以完全来自仿真。遥操还涉及测量、缩放和传输，手上感到的力未必等于远端原力。",
+    "reverse": {
+      "question": "玩家怎么从手上感到鱼在拉线？",
+      "given": "要求手柄提供与鱼线张力成比例的持续反力。",
+      "choices": [
+        {
+          "text": "屏幕画出弯曲的鱼竿",
+          "why": "只有视觉提示。"
+        },
+        {
+          "text": "电机持续向回拉手柄",
+          "why": "手上直接受到对应的力。"
+        },
+        {
+          "text": "耳机播放水花声",
+          "why": "只有听觉提示。"
+        },
+        {
+          "text": "亮起张力指示灯",
+          "why": "没有作用到手上的力。"
+        }
+      ],
+      "answer": 1
+    },
+    "cue": "主手随远端接触产生反力",
+    "branch": "灵巧手与遥操",
+    "field": {
+      "question": "手上应感到多大的阻力？",
+      "given": "远端接触力 8 N，主手反馈增益 0.25，未触发饱和。只算大小。",
+      "choices": [
+        "8 N",
+        "32 N",
+        "2 N",
+        "0.25 N"
+      ],
+      "answer": 2,
+      "why": "按增益缩放，8 × 0.25 = 2 N。增益本身没有力的单位。",
+      "next": "在回放中对齐远端力和主手输出，逐段核对增益和符号。",
+      "english": "With a feedback gain of 0.25, 8 N at the gripper should produce 2 N at the handle. Verify sign and scaling in replay."
+    },
+    "guide": {
+      "what": "让操作者在手上感受到远端作用力。",
+      "why": "只看画面很难判断夹爪已经顶住物体多用力。",
+      "how": "在仿真中把接触力按方向和比例映回操作端。",
+      "deeper": "反馈发抖或有延迟时，再看双边控制、稳定性和能量。"
+    }
+  },
+  {
+    "id": "data-collection",
+    "line": "模型与控制",
+    "source": "实施方案 · 周报主题",
+    "term_en": "data collection",
+    "term_zh": "数据采集",
+    "criterion": "当需要复盘成败差异时，按回合保留观测、动作与结果，避免只留下成功片段。",
+    "example": "外骨骼示教同步记录图像、关节角、动作和抓取结果。",
+    "confusable": "标注是在已有样本上补充语义。",
+    "added_at": "2026-12-26",
+    "life_title": "烘焙实验记录",
+    "robot_title": "外骨骼数采",
+    "analogy": "记录每次烤面包的温度、时间和成品，烤焦的也记。",
+    "intuition": "为后面要回答的问题，保留下能复查的原始证据。",
+    "boundary": "有记录不代表样本齐全。若只保存成功抓取，后续就很难从中研究失败恢复。",
+    "reverse": {
+      "question": "两个队，哪队的总命中率更高？",
+      "given": "甲两轮分别投 1 中 1、投 9 中 3。乙两轮都是投 5 中 3。按全部投篮统计。",
+      "choices": [
+        {
+          "text": "甲，约 67%",
+          "why": "直接平均 100% 和 33% 会把第一轮的一次出手权重放大。"
+        },
+        {
+          "text": "一样高",
+          "why": "甲一共命中 4 球，乙一共命中 6 球，出手数相同。"
+        },
+        {
+          "text": "乙，60%",
+          "why": "先合并命中数和出手数。甲是 4/10，乙是 6/10。"
+        },
+        {
+          "text": "缺各轮日期",
+          "why": "已说明统计这两轮，日期不会改变命中数。"
+        }
+      ],
+      "answer": 2
+    },
+    "cue": "按回合记录观测、动作和成败",
+    "branch": "具身学习",
+    "field": {
+      "question": "只剩成功视频，还能算成功率吗？",
+      "given": "今天有 80 条成功视频。失败时有些回合没保存，也没记录总尝试次数。只统计今天。",
+      "choices": [
+        "100%",
+        "缺少总尝试次数",
+        "至少 80%",
+        "最多 80%"
+      ],
+      "answer": 1,
+      "why": "同样的 80 次成功，可能来自 100 次尝试，也可能来自 200 次。文件数无法还原丢失的分母。",
+      "next": "核对任务启动次数和结束标签，失败或视频丢失也要留下回合记录。",
+      "english": "There are 80 successful clips but no complete attempt count. Log each attempt and its outcome independently of whether video capture succeeded."
+    },
+    "usage": {
+      "label": "数据采集",
+      "purpose": "留足复盘证据"
+    },
+    "aliases": [
+      "数采"
+    ],
+    "guide": {
+      "what": "把观测、动作和结果按回合保存。",
+      "why": "只留下成功片段，无法还原实际成功率和失败原因。",
+      "how": "给每次尝试分配编号，记录起止时间、结果和缺失数据。",
+      "deeper": "要训练模型时，再查同步误差、元数据和数据划分。"
+    }
+  },
+  {
+    "id": "failure-recovery",
+    "line": "模型与控制",
+    "source": "实施方案 · 周报主题",
+    "term_en": "failure recovery",
+    "term_zh": "失败恢复",
+    "criterion": "当执行偏离预期时，重估当前状态再决定重试或退出，避免重复同一失败。",
+    "example": "夹爪抓空且物体已移位，重新定位后再规划下一次抓取。",
+    "confusable": "原样重试不一定修正失败原因。",
+    "added_at": "2026-12-26",
+    "life_title": "走错路再导航",
+    "robot_title": "抓空后重试",
+    "analogy": "走错岔口，导航从当前位置重新规划到原目的地。",
+    "intuition": "先发现偏离，再从现在的状态接回任务。",
+    "boundary": "有些局面无法自动挽回。若物体已经离开工作区，继续伸手重试没有意义。",
+    "reverse": {
+      "question": "哪组动作真正恢复了清扫？",
+      "given": "纸片堵住吸头，要求清除原因并完成剩余区域。",
+      "choices": [
+        {
+          "text": "停止后一直等待",
+          "why": "没有恢复任务。"
+        },
+        {
+          "text": "取出纸片，确认吸力再继续",
+          "why": "处理堵塞并回到了任务。"
+        },
+        {
+          "text": "保持堵塞反复启动",
+          "why": "失败条件仍在。"
+        },
+        {
+          "text": "直接标记清扫完成",
+          "why": "跳过了未完成区域。"
+        }
+      ],
+      "answer": 1
+    },
+    "cue": "抓空后根据物体新位置重新规划",
+    "branch": "具身学习",
+    "field": {
+      "question": "换了抓取点，重试为何仍抓空？",
+      "given": "杯子在 80 ms 滑走。100 ms 收到一帧图，曝光时间是 60 ms。新一轮规划只用了这一帧。哪项能确定？",
+      "choices": [
+        "重试依赖了滑动前的画面",
+        "杯子在 100 ms 已经复位",
+        "夹爪一定没有闭合",
+        "重试次数不够"
+      ],
+      "answer": 0,
+      "why": "新收到的消息可能描述旧场景。60 ms 的图像无法定位 80 ms 之后的杯子。",
+      "next": "回放一次位置变化，检查第二次规划是否读取新观测，并核对重试次数。",
+      "english": "The retry used an image captured at 60 ms, before the object moved at 80 ms. Require a post-event observation and verify the new grasp pose."
+    },
+    "usage": {
+      "label": "失败恢复",
+      "purpose": "决定如何重试"
+    },
+    "guide": {
+      "what": "任务失败后，根据新情况选择重试或退出。",
+      "why": "抓空后物体可能已移动，照搬原动作通常还会抓空。",
+      "how": "检查失败原因，取得事件之后的新观测，再决定是否重试。",
+      "deeper": "失败反复出现时，再设计重试上限和退出条件。"
+    }
+  },
+  {
+    "id": "imitation-learning",
+    "line": "模型与控制",
+    "source": "知识域 · 具身智能",
+    "term_en": "imitation learning",
+    "term_zh": "模仿学习",
+    "criterion": "当有专家示范但难写动作规则时，从观测和动作对学习，减少手写策略。",
+    "example": "把相机画面与专家抓取动作配成样本，训练策略预测动作。",
+    "confusable": "动作重定向可以只做几何映射，无需训练策略。",
+    "added_at": "2026-12-26",
+    "life_title": "跟师傅学炒菜",
+    "robot_title": "从示范学抓取",
+    "analogy": "徒弟观察师傅看到什么火候、何时翻锅，再照着练。",
+    "intuition": "让示范提供在这种状态下该做的动作。",
+    "boundary": "学徒还能听口头解释。单靠动作示范训练的策略，未必理解背后的原因，也未必会应对没见过的状态。",
+    "reverse": {
+      "question": "哪种练习提供了逐球的示范动作？",
+      "given": "想学不同来球下教练如何挥拍。",
+      "choices": [
+        {
+          "text": "每个来球配上教练的挥拍录像",
+          "why": "同时保留情境和示范动作。"
+        },
+        {
+          "text": "只记每局比分",
+          "why": "只知道结果。"
+        },
+        {
+          "text": "只拍空球场",
+          "why": "看不到示范。"
+        },
+        {
+          "text": "自己试打，只看是否过网",
+          "why": "得到结果反馈，没有专家动作。"
+        }
+      ],
+      "answer": 0
+    },
+    "cue": "从专家的观测和动作对学抓取",
+    "branch": "具身学习",
+    "field": {
+      "question": "验证分数很高，哪次划分更可信？",
+      "given": "同一次抓取相邻图像几乎相同。要评估模型模仿新的完整抓取过程的能力。训练集与验证集如何切分？",
+      "choices": [
+        "同一轨迹隔帧分",
+        "复制成功轨迹各放一份",
+        "所有图像随机打散",
+        "按完整回合分开"
+      ],
+      "answer": 3,
+      "why": "相邻画面分到两边时，看过近乎相同的输入就能得到高分。按回合留出，才能更接近测试新过程的目标。",
+      "next": "打乱前先抽查几段观测和动作的时间对应关系，再按回合划分验证集。",
+      "english": "Split demonstrations by episode before sampling frames. Adjacent frames from the same grasp can otherwise inflate validation scores."
+    },
+    "aliases": [
+      "IL",
+      "行为克隆"
+    ],
+    "guide": {
+      "what": "从示范里学会看到什么就采取什么动作。",
+      "why": "有些抓取动作容易示范，却难写成逐条规则。",
+      "how": "把观测和对应的专家动作配成样本，留出完整的新回合测试。",
+      "deeper": "执行中逐步偏离示范时，再研究分布偏移和纠偏数据。"
+    }
+  },
+  {
+    "id": "action-chunking",
+    "line": "模型与控制",
+    "source": "知识域 · 具身智能",
+    "term_en": "action chunking",
+    "term_zh": "动作分块",
+    "criterion": "当单步预测使动作零碎时，联合预测一段动作，减少逐步拼接。",
+    "example": "策略一次预测 8 步，执行前 3 步后就读取新画面再规划。",
+    "confusable": "批处理可以同时处理无关样本，动作块内部有时间顺序。",
+    "added_at": "2026-12-26",
+    "life_title": "记住一段舞步",
+    "robot_title": "预测动作片段",
+    "analogy": "舞者看一眼领舞，先记住接下来的八拍动作。",
+    "intuition": "一次预测多步，实际执行几步可以另定。",
+    "boundary": "预测长度和真正执行的长度可以不同。分块本身也不保证片段交界处一定平滑。",
+    "reverse": {
+      "question": "一轮排练实际弹了几拍？",
+      "given": "每轮先写好 8 拍伴奏，弹完一半就听新旋律，余下的重写。",
+      "choices": [
+        {
+          "text": "8 拍",
+          "why": "这是计划长度。"
+        },
+        {
+          "text": "2 拍",
+          "why": "只弹了四分之一。"
+        },
+        {
+          "text": "12 拍",
+          "why": "把计划和执行重复相加了。"
+        },
+        {
+          "text": "4 拍",
+          "why": "计划 8 拍，执行一半。"
+        }
+      ],
+      "answer": 3
+    },
+    "cue": "一次推理给出一段连续动作",
+    "branch": "具身学习",
+    "field": {
+      "question": "一秒钟会重新规划几次？",
+      "given": "策略一次预测 8 步，只执行前 3 步就重规划。稳定运行时每秒执行 30 步。",
+      "choices": [
+        "8 次",
+        "3 次",
+        "10 次",
+        "30 次"
+      ],
+      "answer": 2,
+      "why": "重规划看实际执行的步数。每执行 3 步重规划一次，30 ÷ 3 = 10 次。",
+      "next": "分别记录预测序列长度、实际下发步数和下一次观测时刻。",
+      "english": "The policy predicts 8 actions but executes 3 before replanning. Log both horizons and the next observation time."
+    },
+    "guide": {
+      "what": "让策略一次预测连续几步动作。",
+      "why": "逐步预测可能造成停顿或前后不连贯。",
+      "how": "设定每次预测几步、真正执行几步，再用新观测重新规划。",
+      "deeper": "动作平滑却反应变慢时，再比较预测长度和反馈频率。"
+    }
+  },
+  {
+    "id": "inverse-kinematics",
+    "line": "模型与控制",
+    "source": "机器人动力学补偿与参数辨识 · 延伸",
+    "term_en": "inverse kinematics",
+    "term_zh": "逆运动学",
+    "criterion": "当已知末端目标时，反求可行关节配置，避免把空间坐标直接发给关节。",
+    "example": "给出末端目标位姿，求满足目标的一组机械臂关节角。",
+    "confusable": "正运动学由关节角推算末端位姿。逆运动学的已知量和所求量正好交换。",
+    "added_at": "2026-12-26",
+    "life_title": "伸手够杯子",
+    "robot_title": "求机械臂关节角",
+    "analogy": "杯子的位置已经定好，想一想肩和肘该弯多少才能够到它。",
+    "intuition": "从想要的末端结果倒推关节配置。",
+    "boundary": "人可以挪脚改变可达范围。固定底座的机械臂可能无解，也可能有多组解，有解还要另查运动路径。",
+    "reverse": {
+      "question": "哪盏台灯能照准这个点？",
+      "given": "要把灯头放到距底座 6 cm 处。两杆能完全折回，忽略灯头朝向。甲长 30 和 20 cm，乙长 24 和 20 cm。",
+      "choices": [
+        {
+          "text": "两盏都行",
+          "why": "只比总长会漏掉甲的内圈盲区。"
+        },
+        {
+          "text": "只有乙",
+          "why": "乙最近能到 4 cm，甲最近只能到 10 cm。6 cm 只落在乙的范围内。"
+        },
+        {
+          "text": "只有甲",
+          "why": "甲虽然伸得远，折回后却更难靠近底座。"
+        },
+        {
+          "text": "两盏都不行",
+          "why": "乙可以在距底座 4 到 44 cm 之间连续调整。"
+        }
+      ],
+      "answer": 1
+    },
+    "cue": "从目标位姿求一组关节角",
+    "branch": "运动学",
+    "field": {
+      "question": "杯子太近，也会够不到吗？",
+      "given": "平面两杆长 30 cm 和 20 cm，关节可整圈转动。杯子离基座 5 cm，只看末端位置。",
+      "choices": [
+        "可达，还余 45 cm",
+        "不可达，最近还差 5 cm",
+        "可达，正好折回",
+        "不可达，最近还差 10 cm"
+      ],
+      "answer": 1,
+      "why": "完全折回时，两杆的长度差仍有 10 cm。目标在内圈盲区，换求解器初值也到不了。",
+      "next": "先检查目标距离和工作空间，再排查求解器初值与关节限制。",
+      "english": "The 30 cm and 20 cm links have a minimum reach of 10 cm. A target 5 cm from the base is unreachable even without joint limits."
+    },
+    "aliases": [
+      "IK"
+    ],
+    "guide": {
+      "what": "从末端目标反推关节要转到哪里。",
+      "why": "知道杯子在哪，仍然不知道各个电机该转多少。",
+      "how": "先看目标能否够到，再求关节配置，检查关节限制与碰撞。",
+      "deeper": "有多组解、无解或路径跳变时，再研究初值、奇异性和约束求解。"
+    }
+  },
+  {
+    "id": "gravity-compensation",
+    "line": "模型与控制",
+    "source": "机器人动力学补偿与参数辨识 · 延伸",
+    "term_en": "gravity compensation",
+    "term_zh": "重力补偿",
+    "criterion": "当慢速拖动时需要托住自重，按姿态补偿重力矩，减少手上的负担。",
+    "example": "关节在不同姿态下输出对应力矩，抵消自重造成的下垂。",
+    "confusable": "阻尼依赖速度，重力项在静止时仍可能存在。",
+    "added_at": "2026-12-26",
+    "life_title": "平衡臂台灯",
+    "robot_title": "托住机械臂自重",
+    "analogy": "台灯靠弹簧托住灯臂，换个高度也不容易往下掉。",
+    "intuition": "随姿态变化，抵消重量在关节上产生的力矩。",
+    "boundary": "台灯可以靠被动弹簧近似平衡。机器人常用模型按姿态计算，换了负载，原来的参数可能不再合适。",
+    "reverse": {
+      "question": "哪种装置减轻了静止时的托举负担？",
+      "given": "要求手臂不动时，装置仍持续提供向上的支撑。",
+      "choices": [
+        {
+          "text": "只在运动时起效的阻尼器",
+          "why": "速度为零时不提供托力。"
+        },
+        {
+          "text": "显示高度的刻度尺",
+          "why": "只测位置。"
+        },
+        {
+          "text": "提供向上托力的配重",
+          "why": "静止时也能平衡重量。"
+        },
+        {
+          "text": "限制最高点的挡块",
+          "why": "不托住中间高度。"
+        }
+      ],
+      "answer": 2
+    },
+    "cue": "随关节角变化托住机械臂自重",
+    "branch": "动力学与辨识",
+    "field": {
+      "question": "换上重夹爪，静止时还差多少力矩？",
+      "given": "同一姿态下，重力矩从 −3 变为 −5 N·m，控制器仍补 +3 N·m。忽略摩擦和其他外力。问补偿增量。",
+      "choices": [
+        "+2 N·m",
+        "−2 N·m",
+        "+5 N·m",
+        "+8 N·m"
+      ],
+      "answer": 0,
+      "why": "新负载需要总共 +5 N·m。旧模型已提供 +3 N·m，剩余缺口为 +2 N·m。",
+      "next": "在仿真里比较不同姿态的静态残余力矩，核对负载和重心参数。",
+      "english": "The heavier gripper adds 2 N·m of gravitational load at this pose. Check payload mass and center of mass before changing feedback gains."
+    },
+    "guide": {
+      "what": "抵消重力对关节产生的力矩。",
+      "why": "托住较重的夹爪时，静止也需要持续出力。",
+      "how": "按姿态和负载模型计算补偿，在仿真中核对不同姿态下的残余力矩。",
+      "deeper": "换工具后仍下垂时，再检查质量、重心和力矩方向。"
+    }
+  },
+  {
+    "id": "impedance-control",
+    "term_en": "impedance control",
+    "term_zh": "阻抗控制",
+    "life_title": "弹簧门",
+    "robot_title": "虚拟弹簧",
+    "source": "阻抗、导纳与零力拖动",
+    "robot_art": "joint",
+    "line": "反馈与实时",
+    "added_at": "2026-12-26",
+    "boundary": "实际接触还受质量、阻尼和执行器带宽影响。弹簧只描述这里的静态部分。",
+    "confusable": "刚度是一个参数。阻抗控制描述如何让运动与力满足设定关系。",
+    "branch": "柔顺与力控",
+    "analogy": "门推得越开，回拉的弹簧越用力。",
+    "example": "给定期望位置，控制器按位移误差和速度计算交互力矩。",
+    "intuition": "把运动偏差变成对应的力或力矩。",
+    "criterion": "当想让末端像弹簧一样响应偏移时，按运动偏差调节作用力，避免刚性顶住接触面。",
+    "cue": "根据位移和速度偏差给出力矩",
+    "field": {
+      "question": "末端要输出多大的回拉力？",
+      "given": "仿真中的虚拟弹簧刚度为 200 N/m，末端偏出 1 cm，速度为零。只算弹性项大小。",
+      "choices": [
+        "200 N",
+        "0.02 N",
+        "20 N",
+        "2 N"
+      ],
+      "answer": 3,
+      "why": "1 cm 是 0.01 m。刚度乘以位移大小，200 × 0.01 = 2 N。",
+      "next": "在仿真中固定几个位移，检查回拉方向和力对位移的斜率。",
+      "english": "With a 200 N/m virtual spring, a 1 cm offset should produce 2 N of restoring force. Check sign and slope."
+    },
+    "reverse": {
+      "question": "哪种门把手偏得越多，回拉越强？",
+      "given": "缓慢转动后停住，只比较静止时的回拉。",
+      "choices": [
+        {
+          "text": "纯黏性阻尼把手",
+          "why": "停住后阻尼力矩为零。"
+        },
+        {
+          "text": "线性扭簧把手",
+          "why": "扭簧的回正力矩随转角增加。"
+        },
+        {
+          "text": "恒力矩把手",
+          "why": "力矩不随偏移改变。"
+        },
+        {
+          "text": "自由转动的把手",
+          "why": "没有回拉机构。"
+        }
+      ],
+      "answer": 1
+    },
+    "guide": {
+      "what": "根据运动偏差决定要产生多大的作用力。",
+      "why": "机械臂碰到表面后，持续强追位置可能产生很大的接触力。",
+      "how": "在仿真里设定虚拟弹簧与阻尼，观察偏移和速度如何影响回拉力。",
+      "deeper": "接触硬物出现振荡时，再看闭环带宽和稳定性。"
+    }
+  },
+  {
+    "id": "admittance-control",
+    "term_en": "admittance control",
+    "term_zh": "导纳控制",
+    "life_title": "助力手推车",
+    "robot_title": "力引导示教",
+    "source": "阻抗、导纳与零力拖动",
+    "robot_art": "grip",
+    "line": "反馈与实时",
+    "added_at": "2026-12-26",
+    "boundary": "真实系统还可能包含虚拟质量和弹簧，力突变时速度未必立即跟上。",
+    "confusable": "看外环信号方向。导纳由力生成运动参考，常见力矩型阻抗由运动偏差生成力矩。",
+    "branch": "柔顺与力控",
+    "analogy": "助力车测出你推了多大力，再决定车轮应该转多快。",
+    "example": "手柄测得推力后，外环算出速度参考交给内环跟踪。",
+    "intuition": "先测外力，再计算让开多少、往哪儿动。",
+    "criterion": "当位置或速度内环要顺应外力时，用测得的力生成运动参考，避免目标一直钉在原处。",
+    "cue": "由测得的推力生成速度参考",
+    "field": {
+      "question": "外环应该给出多大速度？",
+      "given": "简化模型只含虚拟阻尼，阻尼系数 20 N·s/m。外力为 +4 N，速度等于外力除以阻尼。",
+      "choices": [
+        "−0.2 m/s",
+        "+5 m/s",
+        "+0.2 m/s",
+        "+80 m/s"
+      ],
+      "answer": 2,
+      "why": "4 ÷ 20 = 0.2。这个模型中参考速度与外力同向。",
+      "next": "在回放里对齐力传感器读数和速度参考，核对正方向和零偏。",
+      "english": "For a damping-only admittance of 20 N·s/m, a +4 N push should yield +0.2 m/s. Verify force bias and direction."
+    },
+    "reverse": {
+      "question": "手推车收到更大的推力后会怎样？",
+      "given": "助力车按把手测得的推力设定目标速度，二者成正比，未到上限。推力加倍。",
+      "choices": [
+        {
+          "text": "目标速度加倍",
+          "why": "按比例映射。"
+        },
+        {
+          "text": "目标速度减半",
+          "why": "把正比当成了反比。"
+        },
+        {
+          "text": "只改变显示颜色",
+          "why": "没有改变目标速度。"
+        },
+        {
+          "text": "目标速度保持原值",
+          "why": "忽略了推力变化。"
+        }
+      ],
+      "answer": 0
+    },
+    "guide": {
+      "what": "把测到的外力变成运动参考。",
+      "why": "已有位置或速度控制器，也想让手臂跟着人的推力走。",
+      "how": "用虚拟质量、阻尼或刚度算出目标运动，交给内环跟踪。",
+      "deeper": "松手后仍漂移时，再查力传感器零偏和模型参数。"
+    }
+  },
+  {
+    "id": "low-pass-filter",
+    "term_en": "low-pass filter",
+    "term_zh": "低通滤波",
+    "life_title": "体重趋势",
+    "robot_title": "编码器降噪",
+    "source": "一阶低通滤波器速查表",
+    "robot_art": "signals",
+    "line": "反馈与实时",
+    "added_at": "2026-12-26",
+    "boundary": "周平均和一阶递推的权重不同。它们都可能延后对突变的反应。",
+    "confusable": "限幅截去超界幅值，低通按变化频率衰减信号。",
+    "branch": "信号与估计",
+    "analogy": "每天的体重有起伏，看一周的平滑趋势更容易看出缓慢变化。",
+    "example": "关节信号里叠有快速毛刺，先衰减高频分量再观察慢变化。",
+    "intuition": "快速变化被削弱，慢变化更容易留下来。",
+    "criterion": "当高频噪声遮住慢趋势时，平滑输入并核对延迟，避免过度滤掉真实运动。",
+    "cue": "衰减关节信号中的快速毛刺",
+    "field": {
+      "question": "既要滤毛刺，又要留住动作，怎么选？",
+      "given": "新读数权重为 α，其余给上一拍输出。从 0° 开始，单拍 8° 毛刺最多输出 2°，真实的 4° 阶跃首拍至少要到 1°。",
+      "choices": [
+        "α = 0.1",
+        "α = 0.25",
+        "α = 0.5",
+        "α = 0.75"
+      ],
+      "answer": 1,
+      "why": "毛刺给出 8α ≤ 2，真实动作给出 4α ≥ 1。两个条件同时成立时 α 只能取 0.25。",
+      "next": "叠画原始曲线与滤波曲线，检查噪声下降和响应延迟。",
+      "english": "With a new-sample weight of 0.25, an 8 degree spike contributes 2 degrees and a 4 degree step produces 1 degree on the first sample."
+    },
+    "reverse": {
+      "question": "趋势线这一格应画在哪里？",
+      "given": "昨天的趋势值为 60 kg，今天称到 62 kg，取二者各一半。",
+      "choices": [
+        {
+          "text": "62 kg",
+          "why": "只用了新读数。"
+        },
+        {
+          "text": "60 kg",
+          "why": "完全没用新读数。"
+        },
+        {
+          "text": "122 kg",
+          "why": "相加后还需要除以二。"
+        },
+        {
+          "text": "61 kg",
+          "why": "平滑值落在两者中间。"
+        }
+      ],
+      "answer": 3
+    },
+    "aliases": [
+      "LPF"
+    ],
+    "guide": {
+      "what": "压低信号中变化很快的分量。",
+      "why": "测量毛刺可能淹没真正想看的缓慢变化。",
+      "how": "叠加原始和滤波曲线，比较毛刺变小了多少、真实动作晚了多久。",
+      "deeper": "需要区分相近频率时，再研究截止频率、阶数和相位。"
+    }
+  },
+  {
+    "id": "backward-difference",
+    "term_en": "backward difference",
+    "term_zh": "后向差分",
+    "life_title": "路边里程牌",
+    "robot_title": "角速度估计",
+    "source": "关节信号降噪与导数估计",
+    "robot_art": "signals",
+    "line": "反馈与实时",
+    "added_at": "2026-12-26",
+    "boundary": "区间平均速度只是瞬时速度的近似。位置噪声会被差分放大。",
+    "confusable": "中心差分还需要另一侧的样本，在线后向差分无需等下一拍。",
+    "branch": "信号与估计",
+    "analogy": "路过两个里程牌，用路程差除以经过时间，估计刚才的车速。",
+    "example": "编码器当前角度减去上一拍角度，再除以实际采样间隔。",
+    "intuition": "用刚走过的这一小段，估计此刻的变化率。",
+    "criterion": "当只有当前和过去的位置样本时，用最近的增量除以实际时间差，避免套用错误周期。",
+    "cue": "用相邻两拍位置差估计速度",
+    "field": {
+      "question": "这一拍估计的角速度是多少？",
+      "given": "角度由 0.20 rad 变到 0.23 rad。实际间隔 15 ms，名义周期 10 ms。",
+      "choices": [
+        "2 rad/s",
+        "3 rad/s",
+        "0.5 rad/s",
+        "0.002 rad/s"
+      ],
+      "answer": 0,
+      "why": "角度增加 0.03 rad，经过 0.015 s。用名义周期会高估成 3 rad/s。",
+      "next": "记录相邻采样时间差，标出重复时间戳和异常尖峰。",
+      "english": "Use the measured 15 ms interval for the backward difference. Flag duplicate timestamps before estimating velocity."
+    },
+    "reverse": {
+      "question": "上一小段的平均速度是多少？",
+      "given": "先经过 10 km 路牌，半小时后经过 30 km 路牌。",
+      "choices": [
+        {
+          "text": "20 km/h",
+          "why": "只算了距离差。"
+        },
+        {
+          "text": "60 km/h",
+          "why": "忘记减起始里程。"
+        },
+        {
+          "text": "40 km/h",
+          "why": "20 km 除以半小时。"
+        },
+        {
+          "text": "10 km/h",
+          "why": "把时间差拿去相乘。"
+        }
+      ],
+      "answer": 2
+    },
+    "guide": {
+      "what": "用当前与上一拍的位置估计速度。",
+      "why": "只有位置反馈、拿不到未来样本时，也需要在线估速。",
+      "how": "用位置差除以实际时间差，先排除时间戳重复和角度绕回。",
+      "deeper": "噪声被放大时，再比较滤波、拟合和观测器。"
+    }
+  },
+  {
+    "id": "deadline-miss",
+    "term_en": "deadline miss",
+    "term_zh": "错过截止时间",
+    "life_title": "赶末班车",
+    "robot_title": "控制任务超时",
+    "source": "控制循环的三种时间指标",
+    "robot_art": "signals",
+    "line": "总线与状态",
+    "added_at": "2026-12-26",
+    "boundary": "实际任务的截止点可能与下一个周期起点不同，要看任务约定。",
+    "confusable": "延迟量耗时，错过截止时间还需比较明确的最后期限。",
+    "branch": "实时与调度",
+    "analogy": "末班车 22 点发车，路上只花了 5 分钟，到站时却已是 22:01。",
+    "example": "控制任务晚启动，计算只用 2 ms，结果仍晚于截止点。",
+    "intuition": "比较实际完成时刻与约定的最后时刻。",
+    "criterion": "当任务必须按时交付时，逐次核对完成时刻，避免短耗时掩盖晚启动。",
+    "cue": "计算很快，完成时刻却越过截止点",
+    "field": {
+      "question": "这一拍晚了多少？",
+      "given": "本拍 0 ms 释放，要求最晚 10 ms 完成。实际 9 ms 开始，计算用了 3 ms。",
+      "choices": [
+        "0 ms",
+        "3 ms",
+        "9 ms",
+        "2 ms"
+      ],
+      "answer": 3,
+      "why": "9 + 3 = 12 ms 才完成，比截止点晚 2 ms。单看 3 ms 的耗时会漏报。",
+      "next": "逐拍记录释放、启动、完成和截止时刻，拆开排队时间与执行时间。",
+      "english": "This job started at 9 ms and finished at 12 ms, missing its 10 ms deadline by 2 ms. Separate queueing and execution time."
+    },
+    "reverse": {
+      "question": "哪件快递错过了承诺时间？",
+      "given": "承诺最晚 18:00 送到，以签收时间为准。",
+      "choices": [
+        {
+          "text": "18:00 签收",
+          "why": "压线到达仍满足要求。"
+        },
+        {
+          "text": "18:01 签收",
+          "why": "晚了 1 分钟。"
+        },
+        {
+          "text": "17:59 签收",
+          "why": "提前了 1 分钟。"
+        },
+        {
+          "text": "17:30 签收",
+          "why": "提前了半小时。"
+        }
+      ],
+      "answer": 1
+    },
+    "usage": {
+      "label": "错过截止时间",
+      "purpose": "核对完成时刻"
+    },
+    "aliases": [
+      "超期"
+    ],
+    "guide": {
+      "what": "判断一次任务有没有按截止要求完成。",
+      "why": "计算本身很短，若排队太久仍会交付过晚。",
+      "how": "把任务释放时刻加上允许时长，再与实际完成时刻比较。",
+      "deeper": "频繁超时时，再区分等待、运行与被抢占的时间。"
+    }
+  },
+  {
+    "id": "mutually-exclusive-group",
+    "term_en": "mutually exclusive callback group",
+    "term_zh": "互斥回调组",
+    "life_title": "一把录音室钥匙",
+    "robot_title": "回调阻塞",
+    "source": "三个线程遇到一个慢回调会怎样",
+    "robot_art": "bus",
+    "line": "总线与状态",
+    "added_at": "2026-12-26",
+    "boundary": "释放互斥权限只代表可以被调度，不能保证立刻拿到线程。",
+    "confusable": "线程池决定可用线程数。回调组约束哪些回调允许并发。",
+    "branch": "实时与调度",
+    "analogy": "有三位录音师，却只有一间隔音室。同一时刻只能一人录音。",
+    "example": "相机和定时器回调在同一个互斥组，线程空闲时也不能重叠执行。",
+    "intuition": "可用线程和同组并发许可是两件事。",
+    "criterion": "当线程空闲却有回调排队时，检查组内互斥，避免盲目增加线程。",
+    "cue": "同组只能有一个回调在执行",
+    "field": {
+      "question": "三个线程，最快何时能跑 B？",
+      "given": "A、B 属于同一互斥组。A 从 0 ms 运行到 8 ms，B 在 2 ms 就绪，其他线程空闲。",
+      "choices": [
+        "2 ms",
+        "6 ms",
+        "8 ms",
+        "10 ms"
+      ],
+      "answer": 2,
+      "why": "A 在 8 ms 释放组权限。B 至少等待 6 ms，最早启动时刻是 8 ms。",
+      "next": "把回调组、线程号和起止时刻画成时间线，查同组等待。",
+      "english": "B is ready at 2 ms but shares a mutually exclusive callback group with A. Check whether A holds the group until 8 ms."
+    },
+    "reverse": {
+      "question": "第二个人最早几点能进录音室？",
+      "given": "只有一间录音室，每次只能一人用。甲 9 点入场，使用 20 分钟。乙 9:05 抵达。",
+      "choices": [
+        {
+          "text": "9:20",
+          "why": "甲用完时才有空位。"
+        },
+        {
+          "text": "9:05",
+          "why": "此时录音室被占用。"
+        },
+        {
+          "text": "9:15",
+          "why": "甲还要使用 5 分钟。"
+        },
+        {
+          "text": "9:25",
+          "why": "把抵达时间当成了甲的起点。"
+        }
+      ],
+      "answer": 0
+    },
+    "usage": {
+      "label": "互斥回调组",
+      "purpose": "查明回调为何排队"
+    },
+    "aliases": [
+      "ROS 2",
+      "callback group"
+    ],
+    "guide": {
+      "what": "让同一组回调在执行器中依次运行。",
+      "why": "不同回调可能同时改写同一份状态。",
+      "how": "把必须互斥的回调分在同一组，用时间线确认没有并发执行。",
+      "deeper": "加线程仍有排队时，再看分组、阻塞调用和执行器配置。"
+    }
+  },
+  {
+    "id": "interface-claim",
+    "term_en": "interface claim",
+    "term_zh": "接口占用",
+    "life_title": "唯一的驾驶位",
+    "robot_title": "控制器切换",
+    "source": "知识域 07 · 接口 claim 与资源冲突",
+    "robot_art": "joint",
+    "line": "总线与状态",
+    "added_at": "2026-12-26",
+    "boundary": "控制器的资源切换由管理器协调，多个只读者不一定相互冲突。",
+    "confusable": "命令接口是写入通道，占用描述当前谁有权使用该通道。",
+    "branch": "控制接口",
+    "analogy": "两位司机都有驾照，但同一时刻只有一人坐在驾驶位上。",
+    "example": "控制器 A 仍占用关节的位置命令接口，B 申请同一独占接口失败。",
+    "intuition": "写入前先取得资源的使用权。",
+    "criterion": "当控制器切换遇到资源冲突时，核对命令接口归属，避免两个控制器争用。",
+    "cue": "同一独占写接口不能同时交给两个控制器",
+    "field": {
+      "question": "B 为什么拿不到写接口？",
+      "given": "A 已占用 joint1 的独占位置命令接口。B 申请同一接口，状态读取正常。",
+      "choices": [
+        "状态接口没有数据",
+        "A 尚未释放写权限",
+        "相机帧率不足",
+        "B 读到了位置值"
+      ],
+      "answer": 1,
+      "why": "状态可读与命令可写是两种权限。申请的命令接口仍归 A。",
+      "next": "对比切换前后的接口占用清单和控制器状态。",
+      "english": "Controller B cannot claim the exclusive joint1 position command interface. Check the owner before and after the switch."
+    },
+    "reverse": {
+      "question": "接下来谁能拿到车钥匙？",
+      "given": "车队只发一把钥匙。甲已经借走，乙、丙都登记了，按登记顺序交接，乙排在前面。",
+      "choices": [
+        {
+          "text": "乙登记时立即拿到",
+          "why": "唯一的钥匙还在甲手上。"
+        },
+        {
+          "text": "丙先拿到",
+          "why": "不符合队列顺序。"
+        },
+        {
+          "text": "乙丙同时拿到",
+          "why": "一把钥匙不能同时发两次。"
+        },
+        {
+          "text": "甲归还后轮到乙",
+          "why": "先释放资源，再按顺序交接。"
+        }
+      ],
+      "answer": 3
+    },
+    "usage": {
+      "label": "接口占用",
+      "purpose": "查当前写权限归谁"
+    },
+    "aliases": [
+      "ros2_control",
+      "claim"
+    ],
+    "guide": {
+      "what": "确认哪个控制器正在占用命令接口。",
+      "why": "状态能读到，也可能没有对该关节的写权限。",
+      "how": "对比切换前后的控制器状态和接口占用清单。",
+      "deeper": "切换失败时，再读资源管理器和控制器生命周期。"
+    }
+  },
+  {
+    "id": "pdo-mapping",
+    "term_en": "PDO mapping",
+    "term_zh": "过程数据映射",
+    "life_title": "行李标签的格子",
+    "robot_title": "总线字段读取",
+    "source": "EtherCAT IgH 速查 · PDO mapping",
+    "robot_art": "bus",
+    "line": "总线与状态",
+    "added_at": "2026-12-26",
+    "boundary": "真实映射可能含位级字段和填充。按设备当前配置核对，不能照抄算例偏移。",
+    "confusable": "PDO 映射决定数据布局，数值换算还要单独检查单位和比例。",
+    "branch": "总线与中间件",
+    "analogy": "行李条上前两格写航班，后四格写编号。读串了格，数字仍可能很像真的。",
+    "example": "周期数据先放 16 位状态字，接着放 32 位位置。偏移错一字节就会读错。",
+    "intuition": "先确定每个字段的顺序和长度，再解释数值。",
+    "criterion": "当总线有数据但读数古怪时，核对映射顺序和位宽，避免误读相邻字段。",
+    "cue": "核对周期报文里位置字段的位宽与顺序",
+    "field": {
+      "question": "位置字段从哪个字节开始？",
+      "given": "从偏移 0 开始，先放 16 位状态字，再放 32 位位置。字段连续，无填充。",
+      "choices": [
+        "偏移 2",
+        "偏移 1",
+        "偏移 4",
+        "偏移 6"
+      ],
+      "answer": 0,
+      "why": "16 位占 2 字节，状态字用掉偏移 0 和 1。位置从偏移 2 开始。",
+      "next": "对照实际映射逐项标注位宽、偏移和有符号类型，用已知帧验证。",
+      "english": "The 32-bit position follows a 16-bit status word at byte offset 2. Verify offset, width and signedness against the PDO map."
+    },
+    "reverse": {
+      "question": "编号从哪一格开始读？",
+      "given": "标签从第 1 格数起。前 3 格写机场，接着 4 格写编号。",
+      "choices": [
+        {
+          "text": "第 3 格",
+          "why": "机场字段还没读完。"
+        },
+        {
+          "text": "第 5 格",
+          "why": "会漏掉编号开头。"
+        },
+        {
+          "text": "第 4 格",
+          "why": "前三格已经占用。"
+        },
+        {
+          "text": "第 7 格",
+          "why": "这是编号的末格。"
+        }
+      ],
+      "answer": 2
+    },
+    "usage": {
+      "label": "PDO 映射",
+      "purpose": "定位周期数据字段"
+    },
+    "aliases": [
+      "EtherCAT",
+      "CANopen",
+      "过程数据"
+    ],
+    "guide": {
+      "what": "说明总线报文里的每一段数据代表什么。",
+      "why": "报文能收到，按错偏移或位宽解析仍会读成别的值。",
+      "how": "按字段顺序、位宽与字节序，把已知样本逐段解码。",
+      "deeper": "更换驱动器后数值异常时，再对照对象字典和实际映射。"
+    }
+  },
+  {
+    "id": "qos-compatibility",
+    "term_en": "QoS compatibility",
+    "term_zh": "服务质量兼容性",
+    "life_title": "快递签收要求",
+    "robot_title": "话题无法收数",
+    "source": "DDS 发现成功以后为什么仍然收不到消息",
+    "robot_art": "bus",
+    "line": "总线与状态",
+    "added_at": "2026-12-26",
+    "boundary": "可靠性匹配只是其中一项。还需核对持久性等策略，匹配也不等于应用已处理消息。",
+    "confusable": "队列深度影响缓存数量，不能补足不兼容的可靠性承诺。",
+    "branch": "总线与中间件",
+    "analogy": "收件人要求当面签收，配送方只提供投进信箱，双方条件对不上。",
+    "example": "发布者只提供尽力传输，订阅者要求可靠传输，发现对端也配不上。",
+    "intuition": "提供方的承诺必须满足接收方的请求。",
+    "criterion": "当话题可见却收不到消息时，核对请求与提供策略，避免只排查话题名。",
+    "cue": "对照发布者提供与订阅者请求的可靠性",
+    "field": {
+      "question": "只看可靠性，哪组无法匹配？",
+      "given": "箭头从发布端指向订阅端。可靠可满足尽力请求，反向不成立。",
+      "choices": [
+        "可靠 → 尽力",
+        "可靠 → 可靠",
+        "尽力 → 尽力",
+        "尽力 → 可靠"
+      ],
+      "answer": 3,
+      "why": "订阅端要求可靠，而发布端只承诺尽力传输，无法满足请求。",
+      "next": "列出两端实际 QoS，逐项对比可靠性与持久性策略。",
+      "english": "The publisher offers best effort but the subscriber requests reliable delivery. Compare the actual QoS profiles at both ends."
+    },
+    "reverse": {
+      "question": "哪个订单超出了配送承诺？",
+      "given": "普通配送只到楼下，升级配送可送到家门。送到楼下也算满足楼下要求。",
+      "choices": [
+        {
+          "text": "普通配送，只到楼下",
+          "why": "普通配送正好能到楼下。"
+        },
+        {
+          "text": "普通配送，要求到家门",
+          "why": "需求超过供给。"
+        },
+        {
+          "text": "升级配送，要求到家门",
+          "why": "升级配送承诺送到家门。"
+        },
+        {
+          "text": "升级配送，可到楼下",
+          "why": "提供方可以满足较低要求。"
+        }
+      ],
+      "answer": 1
+    },
+    "usage": {
+      "label": "QoS 兼容性",
+      "purpose": "核对发布与订阅条件"
+    },
+    "aliases": [
+      "DDS",
+      "ROS 2",
+      "话题"
+    ],
+    "guide": {
+      "what": "检查消息提供方是否满足接收方的传输要求。",
+      "why": "双方话题名相同，策略不匹配时仍可能收不到数据。",
+      "how": "分别列出发布端提供和订阅端请求的策略，逐项对照。",
+      "deeper": "跨设备或丢包时，再看可靠性、持久性与中间件配置。"
+    }
+  },
+  {
+    "id": "forward-kinematics",
+    "term_en": "forward kinematics",
+    "term_zh": "正运动学",
+    "life_title": "折叠尺",
+    "robot_title": "由关节角求末端",
+    "source": "知识域 02 · 运动学",
+    "robot_art": "joint",
+    "line": "模型与控制",
+    "added_at": "2026-12-26",
+    "boundary": "机器人还需要求末端朝向。位置一样，姿态可能不同。",
+    "confusable": "正运动学由关节求末端，逆运动学由末端反求关节。",
+    "branch": "运动学",
+    "analogy": "知道折叠尺每一节的长度和夹角，就能推算末端指在哪里。",
+    "example": "把编码器关节角代入连杆模型，算出夹爪在底座系里的位姿。",
+    "intuition": "从已知的关节配置向外推到末端。",
+    "criterion": "当要从关节读数还原末端位姿时，逐节合成变换，避免直接相加关节角当位置。",
+    "cue": "用关节角和连杆长度推算末端位置",
+    "field": {
+      "question": "两次转 90°，杆尖落在哪？",
+      "given": "两杆各长 1 m，起初沿正 x 轴。肩相对底座逆时针转 90°，肘相对第一杆再逆时针转 90°。",
+      "choices": [
+        "（0，2）m",
+        "（1，1）m",
+        "（−1，1）m",
+        "（−2，0）m"
+      ],
+      "answer": 2,
+      "why": "第一杆指向正 y 轴，第二杆的绝对朝向为 180°。从肘部再往左走 1 m。",
+      "next": "在模型里标出各关节坐标系，先用直角姿态验证末端位置。",
+      "english": "The elbow angle is relative to the first link. Two 90 degree rotations put the tip at (−1, 1) m for two 1 m links."
+    },
+    "reverse": {
+      "question": "折叠尺末端离起点多远？",
+      "given": "两节各 20 cm，第二节完全折回，紧贴第一节。",
+      "choices": [
+        {
+          "text": "0 cm",
+          "why": "两段位移互相抵消。"
+        },
+        {
+          "text": "20 cm",
+          "why": "只算了一节。"
+        },
+        {
+          "text": "40 cm",
+          "why": "这是展开后的总长。"
+        },
+        {
+          "text": "10 cm",
+          "why": "题设没有半折的长度。"
+        }
+      ],
+      "answer": 0
+    },
+    "aliases": [
+      "FK"
+    ],
+    "guide": {
+      "what": "从关节读数算出末端的位置和朝向。",
+      "why": "每个编码器只报告局部运动，无法直接给出指尖坐标。",
+      "how": "从底座开始，按顺序把每个关节和连杆的变换接起来。",
+      "deeper": "和实测差距很大时，再核对关节零位、轴向和模型参数。"
+    }
+  },
+  {
+    "id": "jacobian",
+    "term_en": "Jacobian",
+    "term_zh": "雅可比矩阵",
+    "life_title": "旋转门",
+    "robot_title": "关节速度映射",
+    "source": "知识域 02 · 运动学",
+    "robot_art": "joint",
+    "line": "模型与控制",
+    "added_at": "2026-12-26",
+    "boundary": "多关节的映射随姿态改变，还要明确速度的参考系与取点。",
+    "confusable": "正运动学计算位姿，雅可比描述局部速度关系。",
+    "branch": "运动学",
+    "analogy": "转门转得一样快，离轴越远的人走得越快。",
+    "example": "在给定构型下，把关节速度映射为末端线速度和角速度。",
+    "intuition": "当前姿态决定每个关节的运动怎样传到末端。",
+    "criterion": "当需要从关节速度推算末端速度时，使用当前构型的局部映射，避免把角速度当线速度。",
+    "cue": "在当前构型下由关节速度计算末端速度",
+    "field": {
+      "question": "杆尖的线速度大小是多少？",
+      "given": "单个转动关节，杆尖到转轴的垂直距离 0.5 m。角速度 2 rad/s。",
+      "choices": [
+        "4 m/s",
+        "1 m/s",
+        "2 m/s",
+        "0.25 m/s"
+      ],
+      "answer": 1,
+      "why": "这个单关节的切向速度系数是 0.5 m。0.5 × 2 = 1 m/s。",
+      "next": "用小时间步的末端位移估计速度，在同一参考系下与雅可比结果对照。",
+      "english": "Compare Jacobian-based tip velocity against a small finite difference in the same frame. Expect 1 m/s here."
+    },
+    "reverse": {
+      "question": "谁的脚步更快？",
+      "given": "两人随同一转门匀速转动，甲离轴 1 m，乙离轴 2 m。",
+      "choices": [
+        {
+          "text": "两人的线速度相同",
+          "why": "相同的是角速度。"
+        },
+        {
+          "text": "甲的线速度是乙的两倍",
+          "why": "把半径关系反了。"
+        },
+        {
+          "text": "两人都静止",
+          "why": "相对地面仍在移动。"
+        },
+        {
+          "text": "乙的线速度是甲的两倍",
+          "why": "角速度相同，线速度与半径成正比。"
+        }
+      ],
+      "answer": 3
+    },
+    "guide": {
+      "what": "把当前姿态下的关节速度换算成末端速度。",
+      "why": "同样的关节转速，手臂伸直和折起时指尖速度可能差很多。",
+      "how": "在当前姿态计算映射，用一小段位移验证速度方向和大小。",
+      "deeper": "反求关节速度过大时，再查奇异值与阻尼逆。"
+    }
+  },
+  {
+    "id": "singularity",
+    "term_en": "kinematic singularity",
+    "term_zh": "运动学奇异位形",
+    "life_title": "伸直的手臂",
+    "robot_title": "直臂方向受限",
+    "source": "知识域 02 · 运动学",
+    "robot_art": "joint",
+    "line": "模型与控制",
+    "added_at": "2026-12-26",
+    "boundary": "单摆只展示切向速度限制，本身没有从两维降为一维。奇异位形还需与一般构型比较。",
+    "confusable": "奇异描述局部速度映射降秩，工作空间外的目标则可能根本不可达。",
+    "branch": "运动学",
+    "analogy": "手臂完全伸直后，轻微弯肘，手先偏向侧面，沿臂长缩短得很少。",
+    "example": "平面二连杆完全拉直时，末端瞬时速度失去沿杆方向的分量。",
+    "intuition": "某些方向即便挪动关节，瞬间也走不出来。",
+    "criterion": "当特定姿态下丢失运动方向时，检查雅可比秩，避免把局部受限误判为电机失效。",
+    "cue": "完全伸直时丢失沿臂方向的瞬时速度",
+    "field": {
+      "question": "瞬间能往哪个方向动？",
+      "given": "平面两杆沿正 x 轴完全伸直，两个转轴都垂直平面。只考虑一阶末端速度。",
+      "choices": [
+        "沿 y 轴",
+        "沿正 x 轴",
+        "沿负 x 轴",
+        "斜向右上方"
+      ],
+      "answer": 0,
+      "why": "每个关节产生的瞬时速度都垂直于伸直的杆，只能合成 y 方向的速度。",
+      "next": "在仿真里画出伸直前后的雅可比列向量和最小奇异值。",
+      "english": "At full extension both planar Jacobian columns point along y. Check the smallest singular value near this pose."
+    },
+    "reverse": {
+      "question": "轻推钟摆，最低点的瞬时速度朝哪儿？",
+      "given": "摆绳绷直、竖直向下，摆球过最低点时速度不为零。",
+      "choices": [
+        {
+          "text": "竖直向上",
+          "why": "这是径向分量。"
+        },
+        {
+          "text": "竖直向下",
+          "why": "绳长固定。"
+        },
+        {
+          "text": "水平方向",
+          "why": "此时切向速度垂直摆绳。"
+        },
+        {
+          "text": "斜向上",
+          "why": "夹带了径向速度。"
+        }
+      ],
+      "answer": 2
+    },
+    "guide": {
+      "what": "找出机械臂瞬间失去某些运动方向的姿态。",
+      "why": "目标位置够得着，末端却未必能马上沿指定方向移动。",
+      "how": "改变姿态，比较各关节单独微动时末端能产生的方向。",
+      "deeper": "需要定量预警时，再看雅可比秩、最小奇异值和条件数。"
+    }
+  },
+  {
+    "id": "inverse-dynamics",
+    "term_en": "inverse dynamics",
+    "term_zh": "逆动力学",
+    "life_title": "推购物车",
+    "robot_title": "轨迹前馈",
+    "source": "知识域 03 · 动力学",
+    "robot_art": "joint",
+    "line": "模型与控制",
+    "added_at": "2026-12-26",
+    "boundary": "多关节还有耦合项、摩擦和外力，单个质量块只体现惯性。",
+    "confusable": "逆运动学求关节配置，逆动力学求实现运动所需的力或力矩。",
+    "branch": "动力学与辨识",
+    "analogy": "想让装满货的车按计划提速，先估需要多大的推力。",
+    "example": "给定关节位置、速度和期望加速度，按动力学模型计算前馈力矩。",
+    "intuition": "先规定运动，再倒推实现它需要的力。",
+    "criterion": "当已有目标轨迹要计算驱动力时，计入惯性等动力学项，避免只补重力而漏掉加速需求。",
+    "cue": "从期望运动反求关节驱动力矩",
+    "field": {
+      "question": "加速时总共要多少力矩？",
+      "given": "单关节惯量 2 kg·m²，期望加速度 +3 rad/s²，另需 +4 N·m 抵消重力。忽略摩擦。",
+      "choices": [
+        "+6 N·m",
+        "+4 N·m",
+        "+2 N·m",
+        "+10 N·m"
+      ],
+      "answer": 3,
+      "why": "加速要 2 × 3 = 6 N·m，再加抵消重力的 4 N·m。",
+      "next": "把惯性项和重力项分开记录，对比匀速段与加速段。",
+      "english": "Check inverse dynamics term by term. Inertia needs 6 N·m and gravity compensation adds 4 N·m."
+    },
+    "reverse": {
+      "question": "购物车需要多大推力？",
+      "given": "总质量 10 kg，水平无阻力，目标加速度 2 m/s²。",
+      "choices": [
+        {
+          "text": "5 N",
+          "why": "误用了除法。"
+        },
+        {
+          "text": "20 N",
+          "why": "质量乘加速度。"
+        },
+        {
+          "text": "10 N",
+          "why": "没有乘加速度。"
+        },
+        {
+          "text": "2 N",
+          "why": "漏掉质量。"
+        }
+      ],
+      "answer": 1
+    },
+    "guide": {
+      "what": "从期望运动算出需要的关节力矩。",
+      "why": "只补偿重力能托住手臂，未必能让它按要求加速。",
+      "how": "输入位置、速度和加速度，分别检查重力、惯性等项。",
+      "deeper": "预测与实测偏差大时，再查摩擦、载荷和惯量参数。"
+    }
+  },
+  {
+    "id": "system-identification",
+    "term_en": "system identification",
+    "term_zh": "系统辨识",
+    "life_title": "测弹簧的硬度",
+    "robot_title": "估计关节参数",
+    "source": "机器人动力学补偿与参数辨识",
+    "robot_art": "signals",
+    "line": "模型与控制",
+    "added_at": "2026-12-26",
+    "boundary": "拟合得好也可能是参数互相抵消。要在不同数据上检查能否预测。",
+    "confusable": "辨识从数据估参数，逆动力学用已有参数算驱动力。",
+    "branch": "动力学与辨识",
+    "analogy": "给未知弹簧挂几种砝码，测出各自伸长量，反推弹簧有多硬。",
+    "example": "记录多组关节速度与摩擦力矩，用数据拟合未知黏性系数。",
+    "intuition": "用输入和响应记录倒推模型及其参数。",
+    "criterion": "当模型参数拿不准时，用有变化的实测数据拟合并另做验证，避免只靠手感猜值。",
+    "cue": "用多组运动和力矩数据拟合模型参数",
+    "field": {
+      "question": "这个黏性系数是多少？",
+      "given": "额外阻力只来自线性黏性摩擦。转速 1 和 3 rad/s 时，阻力矩大小分别为 2 和 6 N·m。",
+      "choices": [
+        "3 N·m·s/rad",
+        "4 N·m·s/rad",
+        "2 N·m·s/rad",
+        "0.5 N·m·s/rad"
+      ],
+      "answer": 2,
+      "why": "阻力矩增加 4 N·m，转速增加 2 rad/s。比值为 2，两组读数都满足这个系数。",
+      "next": "换一段未用于拟合的速度轨迹，查看预测残差是否随速度变化。",
+      "english": "Fit viscous friction from torque versus speed, then check residuals on a held-out velocity trajectory."
+    },
+    "reverse": {
+      "question": "怎样从实测数据估出弹簧硬度？",
+      "given": "不知道弹簧常数，只有砝码、弹簧和尺子。",
+      "choices": [
+        {
+          "text": "改变负载并测量伸长量",
+          "why": "有输入和相应的输出，可以估计斜率。"
+        },
+        {
+          "text": "只量空载长度",
+          "why": "没有力的变化。"
+        },
+        {
+          "text": "只数弹簧圈数",
+          "why": "缺少响应记录。"
+        },
+        {
+          "text": "只记录砝码颜色",
+          "why": "与力和位移无关。"
+        }
+      ],
+      "answer": 0
+    },
+    "guide": {
+      "what": "从输入输出记录估出模型参数。",
+      "why": "型号手册里的数值可能和组装后的整机不一致。",
+      "how": "选能体现参数差异的样本拟合，再换一段数据验算。",
+      "deeper": "多组参数都能解释数据时，再研究激励与可辨识性。"
+    }
+  },
+  {
+    "id": "time-parameterization",
+    "term_en": "time parameterization",
+    "term_zh": "时间参数化",
+    "life_title": "列车时刻表",
+    "robot_title": "给路径定时",
+    "source": "TOPPRA 与 Ruckig 实战对照",
+    "robot_art": "base",
+    "line": "模型与控制",
+    "added_at": "2026-12-26",
+    "boundary": "列车时刻表只标离散站点，机器人还要核对两点之间的连续运动。",
+    "confusable": "路径规划决定经过哪里，时间参数化决定何时经过。",
+    "branch": "轨迹规划",
+    "analogy": "轨道已铺好，给每个站排到达时间，就有了时刻表。",
+    "example": "机械臂的空间路径已定，按关节速度和加速度限制安排经过时刻。",
+    "intuition": "保留几何路线，安排沿途什么时候走到哪。",
+    "criterion": "当路径已定但运动快慢未定时，按约束分配时间，避免局部速度超限。",
+    "cue": "路径不变，重排每个点的到达时间",
+    "field": {
+      "question": "总用时不变，哪种分配不超速？",
+      "given": "前 0.4 m 用 1 s，后 0.2 m 用 3 s。两段各自匀速，忽略加减速。限速 0.2 m/s。",
+      "choices": [
+        "保持 1 s 和 3 s",
+        "改成 2 s 和 2 s",
+        "改成 3.5 s 和 0.5 s",
+        "4 s 内无解"
+      ],
+      "answer": 1,
+      "why": "第一段至少要 2 s，第二段至少要 1 s。均分后两段分别为 0.2、0.1 m/s。全程平均速度合格并不能保证每段合格。",
+      "next": "逐段计算路程与用时的比值，再检查各关节速度和加速度。",
+      "english": "The first segment exceeds its speed limit despite a valid average. Allocating 2 s to each segment gives 0.2 and 0.1 m/s within the original 4 s budget."
+    },
+    "reverse": {
+      "question": "哪项改动只改变时刻表？",
+      "given": "要求沿用原来的站点、轨道和行驶方向。",
+      "choices": [
+        {
+          "text": "增加一座新车站",
+          "why": "改变了站点。"
+        },
+        {
+          "text": "绕行另一条铁路",
+          "why": "改变了几何路线。"
+        },
+        {
+          "text": "把起终点对调",
+          "why": "改变了方向。"
+        },
+        {
+          "text": "各站到达时间推迟 2 分钟",
+          "why": "时间变化，路线没有变。"
+        }
+      ],
+      "answer": 3
+    },
+    "guide": {
+      "what": "把一条路线变成有时间表的轨迹。",
+      "why": "只知道经过哪些位置，还不知道何时到达、速度多大。",
+      "how": "给路径各段分配用时，再检查每个关节的速度和加速度。",
+      "deeper": "希望在约束下尽快跑完时，再研究 TOPPRA。"
+    }
+  },
+  {
+    "id": "jerk",
+    "term_en": "jerk",
+    "term_zh": "加加速度",
+    "life_title": "电梯起步",
+    "robot_title": "S 曲线制动",
+    "source": "S 曲线制动速查",
+    "robot_art": "signals",
+    "line": "模型与控制",
+    "added_at": "2026-12-26",
+    "boundary": "乘客感到的冲击还会受结构振动影响。降低规划值不代表实测一定平顺。",
+    "confusable": "加速度描述速度变化，jerk 描述加速度变化。",
+    "branch": "轨迹规划",
+    "analogy": "电梯起步时，加速度突然上来会让人一颠，慢慢增加就平顺些。",
+    "example": "规划制动时约束加速度的变化率，让减速过程逐渐建立。",
+    "intuition": "关心加速度本身变得有多快。",
+    "criterion": "当启停冲击明显时，检查加速度的变化率，避免加速度突变。",
+    "cue": "限制每秒能改变多少加速度",
+    "field": {
+      "question": "这段的平均加加速度是多少？",
+      "given": "在 0.5 s 内，加速度从 0 变为 −2 m/s²。",
+      "choices": [
+        "−4 m/s³",
+        "−1 m/s³",
+        "−2 m/s³",
+        "+4 m/s³"
+      ],
+      "answer": 0,
+      "why": "加速度改变量为 −2 m/s²，用时 0.5 s。相除得 −4 m/s³。",
+      "next": "把速度、加速度和加加速度画在同一时间轴，检查启停交界处。",
+      "english": "Acceleration drops by 2 m/s² in 0.5 s. Verify the average jerk of −4 m/s³ and inspect transition peaks."
+    },
+    "reverse": {
+      "question": "哪趟电梯的加速度变化最慢？",
+      "given": "四趟都把加速度从零线性增到同一个值。",
+      "choices": [
+        {
+          "text": "用 1 秒",
+          "why": "比 2 秒那趟快一倍。"
+        },
+        {
+          "text": "用 0.5 秒",
+          "why": "用时更短，变化率更大。"
+        },
+        {
+          "text": "用 2 秒",
+          "why": "同样的变化用时最长，变化率最小。"
+        },
+        {
+          "text": "用 0.2 秒",
+          "why": "这趟的变化率最大。"
+        }
+      ],
+      "answer": 2
+    },
+    "guide": {
+      "what": "衡量加速度变化有多快。",
+      "why": "同样的加速度峰值，突然切换会让启停更有冲击感。",
+      "how": "对照连续时刻的加速度差和时间差，找变化最快的段。",
+      "deeper": "要限制启停冲击时，再看 S 曲线和加加速度约束。"
+    }
+  },
+  {
+    "id": "sim-to-real",
+    "term_en": "sim-to-real transfer",
+    "term_zh": "仿真到真机迁移",
+    "life_title": "模拟驾驶",
+    "robot_title": "仿真策略落地",
+    "source": "仿真到真机的七道物理与时序断层",
+    "robot_art": "policy",
+    "line": "模型与控制",
+    "added_at": "2026-12-26",
+    "boundary": "复现一项差异只能提供证据。摩擦、噪声和模型偏差也可能同时存在。",
+    "confusable": "分布外指输入偏离训练覆盖范围，仿真到真机迁移还要考虑动力学和时序。",
+    "branch": "仿真与迁移",
+    "analogy": "在模拟器里练过转弯，换到真车才发现踏板响应更慢。",
+    "example": "仿真把指令立即执行，回放真机日志却发现动作晚了两拍。",
+    "intuition": "检查训练环境和实际运行条件之间的差距。",
+    "criterion": "当仿真表现好而真机回放变差时，逐项核对物理和时序差异，避免随意调整策略。",
+    "cue": "用实测延迟复现仿真与真机的差异",
+    "field": {
+      "question": "该给仿真补入多少延迟？",
+      "given": "记录显示真机的动作比仿真晚两拍。控制周期 5 ms，先只复现这一个差异。",
+      "choices": [
+        "2 ms",
+        "5 ms",
+        "20 ms",
+        "10 ms"
+      ],
+      "answer": 3,
+      "why": "两拍各 5 ms，合计 10 ms。只改变延迟，便于观察它对结果的影响。",
+      "next": "在离线仿真中注入 10 ms 延迟，其余条件不变，对比误差曲线。",
+      "english": "Replay the same trajectory in simulation with 10 ms of added action delay. Keep all other parameters fixed."
+    },
+    "reverse": {
+      "question": "怎样单独检验模拟器的踏板延迟差异？",
+      "given": "真实踏板比模拟器晚响应 0.2 秒，其他因素先不动。",
+      "choices": [
+        {
+          "text": "同时改路面和轮胎",
+          "why": "引入了别的变量。"
+        },
+        {
+          "text": "只在模拟器加 0.2 秒延迟",
+          "why": "隔离了要研究的差异。"
+        },
+        {
+          "text": "更换模拟器里的车身颜色",
+          "why": "没有复现延迟。"
+        },
+        {
+          "text": "再减少 0.2 秒延迟",
+          "why": "改反了方向。"
+        }
+      ],
+      "answer": 1
+    },
+    "aliases": [
+      "sim2real",
+      "sim to real"
+    ],
+    "guide": {
+      "what": "检查仿真学到的动作能否迁到实物。",
+      "why": "摩擦、时延或观测噪声有差异时，同样的策略可能表现不同。",
+      "how": "先对齐时间与单位，再把一个已知差异放回仿真做对照。",
+      "deeper": "单一因素解释不了时，再看系统辨识和域随机化。"
+    }
+  },
+  {
+    "id": "model-alignment",
+    "term_en": "model alignment",
+    "term_zh": "模型对齐",
+    "life_title": "合奏对谱",
+    "robot_title": "两套模型联调",
+    "source": "MuJoCo与Pinocchio联调里的五个隐形契约陷阱",
+    "robot_art": "policy",
+    "line": "模型与控制",
+    "added_at": "2026-12-26",
+    "boundary": "有的模型还要变换四元数顺序或处理浮动基座，单纯重排行列不够。",
+    "confusable": "时间对齐处理同一时刻，模型对齐处理同一份状态如何表示。",
+    "branch": "仿真与迁移",
+    "analogy": "两个人合奏前先对齐谱号、小节和声部，才能逐音比较。",
+    "example": "仿真和动力学库的关节排列不同，先按关节名重排同一组状态。",
+    "intuition": "比较两个系统的结果前，先让量的含义一一对应。",
+    "criterion": "当两个库计算结果不同但输入看似相同时，核对顺序、单位和坐标约定，避免错位比较。",
+    "cue": "按关节名重排两套模型的状态向量",
+    "field": {
+      "question": "模型 B 应该收到哪个数组？",
+      "given": "A 按肩、肘、腕排列，读数为 [10, 20, 30]。B 按腕、肩、肘排列，单位相同。",
+      "choices": [
+        "[10, 20, 30]",
+        "[20, 30, 10]",
+        "[30, 10, 20]",
+        "[30, 20, 10]"
+      ],
+      "answer": 2,
+      "why": "腕对应 30，肩对应 10，肘对应 20。长度相同也可能发生错位。",
+      "next": "导出两边的关节名、索引和单位，做一次重排往返测试。",
+      "english": "Model B expects wrist, shoulder, elbow. Remap by joint name and verify a round trip before comparing outputs."
+    },
+    "reverse": {
+      "question": "新谱的三栏该怎么填？",
+      "given": "旧谱按低、中、高记为 1、2、3，新谱按高、低、中排列。",
+      "choices": [
+        {
+          "text": "3、1、2",
+          "why": "按声部名称重新找位置。"
+        },
+        {
+          "text": "1、2、3",
+          "why": "保留旧顺序会错位。"
+        },
+        {
+          "text": "3、2、1",
+          "why": "中低声部的位置反了。"
+        },
+        {
+          "text": "2、3、1",
+          "why": "第一栏应是高声部。"
+        }
+      ],
+      "answer": 0
+    },
+    "usage": {
+      "label": "模型对齐",
+      "purpose": "统一模型的关节顺序"
+    },
+    "aliases": [
+      "MuJoCo",
+      "Pinocchio"
+    ],
+    "guide": {
+      "what": "让两套模型接收同一份物理状态。",
+      "why": "数组看起来一样，关节顺序、方向或单位可能不同。",
+      "how": "按名称重排并统一单位，用一个已知姿态测试往返转换。",
+      "deeper": "仍然不一致时，再对齐坐标系、惯量和重力约定。"
+    }
+  },
+  {
+    "id": "hand-eye-calibration",
+    "term_en": "hand-eye calibration",
+    "term_zh": "手眼标定",
+    "life_title": "头戴相机",
+    "robot_title": "腕部相机标定",
+    "source": "机械臂集成指南 · 手眼标定",
+    "robot_art": "camera",
+    "line": "模型与控制",
+    "added_at": "2026-12-26",
+    "boundary": "固定安装关系只适用于支架没有移动的情形。相机内参和图像时间偏差要另查。",
+    "confusable": "手眼标定估出未知安装关系，坐标变换使用已经知道的关系。",
+    "branch": "视觉与坐标",
+    "analogy": "头戴相机固定在头盔侧面，转头时，镜头和头盔的相对位置不变。",
+    "example": "相机刚性固定在末端，多姿态观察标定板，估出相机和末端之间的固定变换。",
+    "intuition": "把固定安装的相机和机械臂联系到同一套坐标里。",
+    "criterion": "当腕部相机要引导抓取时，先求相机与末端的固定关系，避免把相机坐标当机械臂坐标。",
+    "cue": "通过多组观测估计腕部相机的安装变换",
+    "field": {
+      "question": "手腕转动时，哪个关系应保持不变？",
+      "given": "相机刚性固定在手腕，标定板固定在桌上。手腕相对桌面改变位姿。",
+      "choices": [
+        "相机相对桌面",
+        "相机相对手腕",
+        "手腕相对桌面",
+        "标定板相对相机"
+      ],
+      "answer": 1,
+      "why": "相机和手腕一起运动，二者的相对变换固定。其他选项都跨越了移动和静止两组物体。",
+      "next": "用未参与标定的姿态回算固定标定板在基座系的位置，检查离散程度。",
+      "english": "Validate the wrist-to-camera transform on held-out poses. Check the spread of the fixed target in the base frame."
+    },
+    "reverse": {
+      "question": "骑车人转头时，哪两者相对固定？",
+      "given": "摄像头锁紧在头盔上，骑车人沿街骑行，路牌静止。",
+      "choices": [
+        {
+          "text": "头盔和路牌",
+          "why": "骑车人在移动。"
+        },
+        {
+          "text": "摄像头和路牌",
+          "why": "镜头也在移动。"
+        },
+        {
+          "text": "头盔和车把",
+          "why": "骑车人在转头。"
+        },
+        {
+          "text": "摄像头和头盔",
+          "why": "二者刚性连接，一同转动。"
+        }
+      ],
+      "answer": 3
+    },
+    "guide": {
+      "what": "求相机和机械臂之间的固定空间关系。",
+      "why": "相机看到的物体坐标不能直接当成手臂的抓取目标。",
+      "how": "在多组姿态下观测同一标定物，再用未参与标定的姿态验证。",
+      "deeper": "误差随姿态变化时，再看手眼方程、时间同步和安装刚性。"
+    }
+  },
+  {
+    "id": "frame-transform",
+    "term_en": "coordinate transform",
+    "term_zh": "坐标变换",
+    "life_title": "车站里的方向",
+    "robot_title": "相机点转到底座",
+    "source": "知识域 01 · 刚体变换",
+    "robot_art": "camera",
+    "line": "模型与控制",
+    "added_at": "2026-12-26",
+    "boundary": "换方向只涉及旋转，换一个点的坐标还需考虑平移。",
+    "confusable": "时间对齐统一时刻，坐标变换统一空间表达。",
+    "branch": "视觉与坐标",
+    "analogy": "面朝东时，左手指向北。同一个方向，换个参照说法就变了。",
+    "example": "相机测出的目标点，先按相机朝向旋转，再平移到基座坐标系。",
+    "intuition": "同一个点或方向，换一套原点和坐标轴来表达。",
+    "criterion": "当观测和目标用不同坐标系表示时，先统一参考系，避免直接相减。",
+    "cue": "把已知相机坐标换成基座坐标",
+    "field": {
+      "question": "目标在基座系的 x 坐标是多少？",
+      "given": "两套轴方向一致。相机原点在基座 x = 0.4 m 处，目标在相机 x = 0.2 m 处。",
+      "choices": [
+        "0.6 m",
+        "0.2 m",
+        "−0.2 m",
+        "0.4 m"
+      ],
+      "answer": 0,
+      "why": "轴方向一致，只需把相机原点的偏移与局部坐标相加。0.4 + 0.2 = 0.6 m。",
+      "next": "用一个已知点做正向和逆向变换，确认单位、父子坐标系与方向。",
+      "english": "Transform the point into the base frame, then round-trip it. Check frame direction and units against a known landmark."
+    },
+    "reverse": {
+      "question": "面朝东时，左手边是哪边？",
+      "given": "地图上北下南、左西右东。你转身朝东。",
+      "choices": [
+        {
+          "text": "南",
+          "why": "这是右手边。"
+        },
+        {
+          "text": "东",
+          "why": "这是正前方。"
+        },
+        {
+          "text": "北",
+          "why": "朝东时，左侧指向地图上方。"
+        },
+        {
+          "text": "西",
+          "why": "这是身后。"
+        }
+      ],
+      "answer": 2
+    },
+    "guide": {
+      "what": "把同一个点换到另一套坐标系中描述。",
+      "why": "相机和底座的原点、方向都可能不同。",
+      "how": "先写明从哪个坐标系到哪个坐标系，再按旋转和平移变换。",
+      "deeper": "多级变换时，再检查坐标树、时间戳和变换方向。"
+    }
+  },
+  {
+    "id": "wheel-odometry",
+    "term_en": "wheel odometry",
+    "term_zh": "轮式里程计",
+    "life_title": "自行车码表",
+    "robot_title": "底盘位移估计",
+    "source": "知识域 05 · 轮速闭环与里程计",
+    "robot_art": "base",
+    "line": "模型与控制",
+    "added_at": "2026-12-26",
+    "boundary": "轮式里程计是相对估计，打滑和轮径误差会随路程累积。",
+    "confusable": "轮速是当前转得多快，里程计还需要累积并估计位姿变化。",
+    "branch": "移动底盘",
+    "analogy": "自行车码表数轮子转了几圈，乘以周长估算走了多远。",
+    "example": "轮式底盘累积编码器的轮转增量，推算相对起点的位置和方向。",
+    "intuition": "把一小段一小段的轮子运动累积成位姿。",
+    "criterion": "当用轮编码器估计移动距离时，累积轮转并检查打滑，避免把空转也算成前进。",
+    "cue": "靠车轮转了几圈累积行驶距离",
+    "field": {
+      "question": "这段直线里程应是多少？",
+      "given": "两轮周长均为 0.5 m，各向前转 6 圈，无打滑，沿直线行驶。",
+      "choices": [
+        "6 m",
+        "1.5 m",
+        "12 m",
+        "3 m"
+      ],
+      "answer": 3,
+      "why": "单轮位移 0.5 × 6 = 3 m。两轮并排前进，不把路程相加。",
+      "next": "把估算里程与已知长度的直线记录对照，区分固定比例偏差和偶发打滑。",
+      "english": "Wheel odometry predicts 3 m for six rotations at 0.5 m per turn. Compare against a measured straight-line distance."
+    },
+    "reverse": {
+      "question": "自行车架空蹬了十圈，码表会怎样？",
+      "given": "码表只数车轮圈数，轮周长 2 m，车架固定在原地。",
+      "choices": [
+        {
+          "text": "显示 0 m，实际没前进",
+          "why": "码表并不知道车架被固定了。"
+        },
+        {
+          "text": "显示 20 m，实际没前进",
+          "why": "轮子转动不能证明车架在移动。"
+        },
+        {
+          "text": "显示 20 m，实际前进 20 m",
+          "why": "车架一直固定。"
+        },
+        {
+          "text": "显示 5 m，实际没前进",
+          "why": "用错了周长关系。"
+        }
+      ],
+      "answer": 1
+    },
+    "aliases": [
+      "odom",
+      "轮速里程计"
+    ],
+    "guide": {
+      "what": "用车轮转动量估计底盘走了多远。",
+      "why": "没有外部定位时，底盘仍需要连续的短时位移估计。",
+      "how": "将轮转量换成左右轮路程，和一段已知距离比较。",
+      "deeper": "长时间漂移时，再查打滑、轮径误差和传感器融合。"
+    }
+  },
+  {
+    "id": "differential-drive",
+    "term_en": "differential drive",
+    "term_zh": "差速驱动",
+    "life_title": "双桨小船",
+    "robot_title": "差速底盘转向",
+    "source": "知识域 05 · 轮式底盘构造算例",
+    "robot_art": "base",
+    "line": "模型与控制",
+    "added_at": "2026-12-26",
+    "boundary": "划船还有水流、惯性和侧滑。差速底盘的几何关系需要满足轮地约束。",
+    "confusable": "差速驱动描述怎样用两轮产生运动，轮式里程计用实测轮转反推位姿。",
+    "branch": "移动底盘",
+    "analogy": "划船时左右桨出力不一样，小船就会转向较慢的一边。",
+    "example": "左右轮都向前，右轮线速度更高，无侧滑底盘向左转。",
+    "intuition": "轮速之差决定转向，轮速均值决定中心前进速度。",
+    "criterion": "当双轮底盘靠左右轮独立驱动时，用速度差解释转向，避免只看平均速度。",
+    "cue": "左右轮速度之差决定底盘转向",
+    "field": {
+      "question": "从上往下看，底盘怎么走？",
+      "given": "底盘车头向上，两轮无侧滑。左轮向前 0.2 m/s，右轮向前 0.6 m/s。",
+      "choices": [
+        "向前右转",
+        "原地旋转",
+        "向前左转",
+        "直线向前"
+      ],
+      "answer": 2,
+      "why": "右轮走得更远，车头朝左偏。两轮同向且均值为正，中心也在前进。",
+      "next": "在回放里分别画出左右轮线速度，核对差值符号和航向角变化。",
+      "english": "The right wheel is faster than the left. Verify a left turn by comparing the wheel speed difference with yaw rate."
+    },
+    "reverse": {
+      "question": "怎样让双轮玩具绕中心原地转？",
+      "given": "两轮半径相同，独立驱动，忽略打滑。",
+      "choices": [
+        {
+          "text": "两轮等速反向",
+          "why": "均值为零，速度差非零。"
+        },
+        {
+          "text": "两轮等速向前",
+          "why": "均值非零，会直行。"
+        },
+        {
+          "text": "仅左轮向前",
+          "why": "会绕静止轮转。"
+        },
+        {
+          "text": "两轮都停下",
+          "why": "没有转动。"
+        }
+      ],
+      "answer": 0
+    },
+    "guide": {
+      "what": "通过左右轮的速度差让底盘转向。",
+      "why": "底盘没有独立转向机构，也能直行、转弯或原地旋转。",
+      "how": "比较左右轮速度的平均值和差值，先判断前进方向，再判断转向。",
+      "deeper": "转弯半径偏差大时，再核对轮距、轮径与打滑。"
+    }
+  },
+  {
+    "id": "build-context",
+    "term_en": "build context",
+    "term_zh": "构建上下文",
+    "life_title": "打包行李",
+    "robot_title": "镜像缺配置",
+    "source": "知识域 10 · 构建、运行与工程验证",
+    "robot_art": "bus",
+    "line": "工程工具",
+    "added_at": "2026-12-26",
+    "boundary": "真实构建还可能指定额外上下文或从其他阶段复制，本例只考虑单个本地输入目录。",
+    "confusable": "构建上下文决定构建时能看到什么，绑定挂载决定运行时看到什么。",
+    "branch": "环境与部署",
+    "analogy": "寄往外地的箱子里只装了桌上的东西，抽屉里的充电器不会跟着寄走。",
+    "example": "构建只发送 app 目录，位于同级 config 目录的文件不在普通复制范围内。",
+    "intuition": "先看构建者实际拿到了哪些文件。",
+    "criterion": "当构建时找不到本地文件时，核对上下文与忽略规则，避免只改目标路径。",
+    "cue": "构建阶段能访问哪些本地输入文件",
+    "field": {
+      "question": "本机有配置，构建时怎么会找不到？",
+      "given": "目录 app 和 config 同级。构建上下文是 app，构建文件位于 app 内。不能复制文件副本，怎样让构建器读到 config？",
+      "choices": [
+        "改容器工作目录",
+        "扩大构建上下文，调整源路径",
+        "改镜像里的目标目录",
+        "只重启运行中的容器"
+      ],
+      "answer": 1,
+      "why": "普通本地复制能访问的源文件受构建上下文限制。共同父目录能同时包含两者，还要检查忽略规则。",
+      "next": "列出实际的构建上下文根目录、忽略规则和复制源路径。",
+      "english": "Use a build context containing both app and config, adjust the source paths and check ignore rules. A runtime restart cannot change the build inputs."
+    },
+    "reverse": {
+      "question": "两辆搬家车，换哪项能带上钥匙？",
+      "given": "车只装指定箱子内的物品。钥匙在黄箱，受托人只能改装车清单，不能把钥匙单拿出来。",
+      "choices": [
+        {
+          "text": "把交付地址改成新家",
+          "why": "地址决定送到哪里，不能让黄箱装上车。"
+        },
+        {
+          "text": "把蓝箱摆到最前面",
+          "why": "调整蓝箱的位置并不改变黄箱是否装车。"
+        },
+        {
+          "text": "在收货单上写有钥匙",
+          "why": "收货单上的描述不能替换实际装载。"
+        },
+        {
+          "text": "把黄箱列入装车清单",
+          "why": "先让装车范围包含钥匙所在的箱子，物品才能随车到达。"
+        }
+      ],
+      "answer": 3
+    },
+    "usage": {
+      "label": "Docker 构建上下文",
+      "purpose": "查构建能看到哪些文件"
+    },
+    "aliases": [
+      "Docker",
+      "COPY"
+    ],
+    "guide": {
+      "what": "确定构建镜像时能访问哪些本地文件。",
+      "why": "电脑上存在的配置文件，构建器未必能看到。",
+      "how": "对照构建根目录、忽略规则与复制源路径，确认文件被包含。",
+      "deeper": "构建输入过大时，再看多阶段构建和命名上下文。"
+    }
+  },
+  {
+    "id": "bind-mount",
+    "term_en": "bind mount",
+    "term_zh": "绑定挂载",
+    "life_title": "盖住旧菜单",
+    "robot_title": "部署配置覆盖",
+    "source": "知识域 10 · 构建、运行与工程验证",
+    "robot_art": "bus",
+    "line": "工程工具",
+    "added_at": "2026-12-26",
+    "boundary": "修改文件并不保证已启动的进程会重新读取，应用还可能缓存配置。",
+    "confusable": "把文件复制到镜像改变镜像内容，绑定挂载在容器运行时改变路径视图。",
+    "branch": "环境与部署",
+    "analogy": "菜单板上贴了一张新菜单，揭下它，下面的旧菜单还在。",
+    "example": "镜像里有默认配置，启动容器时把主机配置挂到同一路径。",
+    "intuition": "同一个路径在运行时可以展示另一份内容。",
+    "criterion": "当镜像已更新但容器仍读旧值时，检查路径挂载，避免重复构建。",
+    "cue": "主机配置盖住镜像里的同路径文件",
+    "field": {
+      "question": "节点启动时会读到哪个值？",
+      "given": "镜像内配置为 10，主机文件为 20。容器将主机文件挂到同一路径，节点启动只读该路径。",
+      "choices": [
+        "20",
+        "10",
+        "30",
+        "0"
+      ],
+      "answer": 0,
+      "why": "挂载生效时读到主机文件的 20。镜像里的 10 仍在下层。",
+      "next": "对比运行时挂载源、容器目标路径和进程实际读取的配置。",
+      "english": "The host bind mount masks the image config. Compare the mounted source, container path and the value loaded at startup."
+    },
+    "reverse": {
+      "question": "揭下新菜单后，下面是什么？",
+      "given": "旧菜单上写 12 元。覆盖贴纸写 15 元，未改动旧菜单。",
+      "choices": [
+        {
+          "text": "15 元",
+          "why": "这是贴纸上的价格。"
+        },
+        {
+          "text": "27 元",
+          "why": "两张价签不会相加。"
+        },
+        {
+          "text": "12 元",
+          "why": "揭掉覆盖层又能看到原件。"
+        },
+        {
+          "text": "空白",
+          "why": "题目明确保留了旧菜单。"
+        }
+      ],
+      "answer": 2
+    },
+    "usage": {
+      "label": "绑定挂载",
+      "purpose": "查运行时读到哪份配置"
+    },
+    "aliases": [
+      "Docker",
+      "bind mount"
+    ],
+    "guide": {
+      "what": "让容器在指定路径直接看到主机上的文件。",
+      "why": "镜像更新了，运行时仍可能被主机旧文件覆盖显示。",
+      "how": "核对主机源路径和容器目标路径，检查进程真正打开的文件。",
+      "deeper": "修改不生效时，再查权限、只读选项与配置重载。"
+    }
+  },
+  {
+    "id": "job-dependency",
+    "term_en": "job dependency",
+    "term_zh": "任务依赖",
+    "life_title": "做蛋糕的工序",
+    "robot_title": "机器人构建流水线",
+    "source": "知识域 10 · GitLab CI",
+    "robot_art": "policy",
+    "line": "工程工具",
+    "added_at": "2026-12-26",
+    "boundary": "依赖满足只说明可以开始。执行器匹配、并发限制仍可能让任务排队。",
+    "confusable": "依赖限制先后顺序，执行器容量限制同时能跑多少任务。",
+    "branch": "CI/CD",
+    "analogy": "蛋糕底烤好后才能抹奶油，准备水果可以同时进行。",
+    "example": "仿真测试依赖编译产物。文档检查没有依赖，可以独立运行。",
+    "intuition": "先看任务需不需要等前一步，再看有没有空闲资源。",
+    "criterion": "当流水线有空闲机器却不开跑时，检查前置依赖，避免只增加运行节点。",
+    "cue": "构建完成前，依赖产物的测试必须等",
+    "field": {
+      "question": "测试最早第几分钟能开始？",
+      "given": "测试只依赖编译。编译第 4 分钟成功，文档检查第 8 分钟结束。始终有可用执行器。",
+      "choices": [
+        "第 0 分钟",
+        "第 8 分钟",
+        "第 12 分钟",
+        "第 4 分钟"
+      ],
+      "answer": 3,
+      "why": "唯一前置条件在第 4 分钟达成。文档检查不在依赖链上。",
+      "next": "把等待中的任务连到实际前置任务，再单独核对运行节点和并发槽位。",
+      "english": "The simulation test depends only on the build. Check its dependency graph separately from runner capacity."
+    },
+    "reverse": {
+      "question": "蛋糕最早几点能抹奶油？",
+      "given": "抹奶油只等蛋糕底冷却。蛋糕底 9:20 冷却，水果 9:30 切好，人手充足。",
+      "choices": [
+        {
+          "text": "9:00",
+          "why": "还没冷却。"
+        },
+        {
+          "text": "9:20",
+          "why": "唯一前置条件已经满足。"
+        },
+        {
+          "text": "9:10",
+          "why": "蛋糕底仍需冷却。"
+        },
+        {
+          "text": "9:30",
+          "why": "水果不在前置条件中。"
+        }
+      ],
+      "answer": 1
+    },
+    "usage": {
+      "label": "任务依赖",
+      "purpose": "查测试为什么还没开跑"
+    },
+    "aliases": [
+      "持续集成",
+      "持续交付",
+      "持续部署",
+      "流水线",
+      "GitLab",
+      "needs"
+    ],
+    "guide": {
+      "what": "明确流水线任务必须等谁完成。",
+      "why": "执行机器空闲，前置任务未通过时测试仍不能开始。",
+      "how": "从等待中的任务倒查依赖图，分别核对前置状态和执行资源。",
+      "deeper": "需要缩短总时长时，再查关键路径和并行机会。"
+    }
+  },
+  {
+    "id": "build-artifact",
+    "term_en": "build artifact",
+    "term_zh": "构建产物",
+    "life_title": "交付样衣",
+    "robot_title": "提交与测试包",
+    "source": "知识域 10 · GitLab CI",
+    "robot_art": "policy",
+    "line": "工程工具",
+    "added_at": "2026-12-26",
+    "boundary": "标识只能帮助追溯，测试字段和环境仍要核对。",
+    "confusable": "缓存用于加速后续工作，构建产物用于保留和交付某次任务的输出。",
+    "branch": "CI/CD",
+    "analogy": "裁缝把完工的样衣交给质检员，质检员检查的就是这件实物。",
+    "example": "编译任务保存带版本的驱动包，仿真测试直接取用这一包。",
+    "intuition": "让下游接手上一步真正产出的那一份结果。",
+    "criterion": "当要验证某次构建时，保存并传递可追溯的产物，避免重新构建后测错版本。",
+    "cue": "把同一次编译出的驱动包交给测试",
+    "field": {
+      "question": "同一提交构建两次，能直接发布吗？",
+      "given": "构建甲通过测试。乙来自相同提交，文件名也相同，但依赖未锁定。发布要求使用测试过的那一个包。",
+      "choices": [
+        "发布刚生成的乙",
+        "任选同名包",
+        "按测试记录取回甲",
+        "再构建一个丙"
+      ],
+      "answer": 2,
+      "why": "同一提交可能解析到不同的依赖。只有取回测试实际加载的甲，才能直接满足这次发布条件。",
+      "next": "把提交版本、构建任务、产物编号和测试加载记录串起来。",
+      "english": "Release the exact artifact loaded by the passing test. A second build of the same commit can use different dependency versions."
+    },
+    "reverse": {
+      "question": "怎样确认质检员拿到原来那件样衣？",
+      "given": "同款同色共有 30 件，每件衣服缝有唯一编号，原件编号是 17。",
+      "choices": [
+        {
+          "text": "核对缝在衣服上的编号 17",
+          "why": "唯一编号指向实际交接的物件。"
+        },
+        {
+          "text": "只看衣服颜色",
+          "why": "同色有多件。"
+        },
+        {
+          "text": "只看尺码",
+          "why": "同尺码可以重复。"
+        },
+        {
+          "text": "只看生产日期",
+          "why": "同一天可以生产多件。"
+        }
+      ],
+      "answer": 0
+    },
+    "usage": {
+      "label": "构建产物",
+      "purpose": "核对测试用的是哪份包"
+    },
+    "aliases": [
+      "持续集成",
+      "持续交付",
+      "持续部署",
+      "流水线",
+      "GitLab",
+      "artifacts"
+    ],
+    "guide": {
+      "what": "把一次构建生成的具体文件交给后续步骤。",
+      "why": "相同代码再次构建，依赖版本变化可能导致结果不同。",
+      "how": "让测试和发布引用同一个产物编号，核对实际加载的文件。",
+      "deeper": "要做发布追溯时，再查版本记录、保留期限和完整性校验。"
+    }
+  },
+  {
+    "id": "collision-geometry",
+    "term_en": "collision geometry",
+    "term_zh": "碰撞几何体",
+    "life_title": "行李箱保护套",
+    "robot_title": "夹爪外形检查",
+    "source": "URDF · 碰撞属性与可视模型",
+    "robot_art": "grip",
+    "line": "模型与控制",
+    "added_at": "2026-12-26",
+    "boundary": "保护套增加了真实体积，检测几何体可以只是计算时使用的近似。",
+    "confusable": "外观模型负责显示，碰撞几何体参与求交，二者可以不同。",
+    "branch": "碰撞检测",
+    "analogy": "给箱子套上厚保护套，过窄门时要量套子外沿。",
+    "example": "仿真里夹爪看着离桌面还有缝，检测用的简化盒却伸得更远。",
+    "intuition": "用来判断相交的边界，可能和眼睛看到的外形不同。",
+    "criterion": "当画面与碰撞报告不一致时，叠加实际检测形状，避免用渲染外观推断间隙。",
+    "cue": "用简化外壳判断夹爪是否碰到桌面",
+    "field": {
+      "question": "检测会报告相交吗？",
+      "given": "球心距墙 45 mm。外观球半径 40 mm，碰撞球半径 50 mm。",
+      "choices": [
+        "还差 5 mm",
+        "相交 5 mm",
+        "恰好接触",
+        "相交 10 mm"
+      ],
+      "answer": 1,
+      "why": "检测用半径 50 mm 的球。50 − 45 = 5 mm。外观看到的空隙同样是 5 mm。",
+      "next": "叠加显示碰撞形状与外观，核对半径和原点。",
+      "english": "The visual sphere clears the wall by 5 mm but the collision sphere overlaps it by 5 mm. Check both origins and radii."
+    },
+    "reverse": {
+      "question": "装好保护套还能放进柜子吗？",
+      "given": "箱宽 40 cm，左右各加 2 cm 厚的保护套。柜门净宽 43 cm，只能正放。",
+      "choices": [
+        {
+          "text": "能放进，还剩 3 cm",
+          "why": "漏算了保护套。"
+        },
+        {
+          "text": "能放进，还剩 1 cm",
+          "why": "只算了一侧。"
+        },
+        {
+          "text": "刚好贴边",
+          "why": "柜门没有 44 cm 宽。"
+        },
+        {
+          "text": "放不进，宽了 1 cm",
+          "why": "总宽 44 cm，比柜门宽 1 cm。"
+        }
+      ],
+      "answer": 3
+    },
+    "aliases": [
+      "碰撞模型",
+      "URDF"
+    ],
+    "guide": {
+      "what": "指定碰撞检测实际使用的外形。",
+      "why": "看到的渲染模型与检测用的简化形状可能不一样。",
+      "how": "同时显示两套轮廓，核对尺寸、原点和局部偏移。",
+      "deeper": "检查太慢或误报太多时，再研究简化网格与几何分解。"
+    }
+  },
+  {
+    "id": "self-collision",
+    "term_en": "self-collision",
+    "term_zh": "自碰撞",
+    "life_title": "折叠伞卡住",
+    "robot_title": "双臂交叉",
+    "source": "MoveIt · Planning Scene / Self-collision checking",
+    "robot_art": "joint",
+    "line": "模型与控制",
+    "added_at": "2026-12-26",
+    "boundary": "相邻连杆的预期连接也可能接触，需要结合模型中实际参与检测的碰撞对。",
+    "confusable": "环境碰撞涉及外部物体，自碰撞的两个部件都属于同一台机器人。",
+    "branch": "碰撞检测",
+    "analogy": "雨伞合拢时，一根伞骨被另一根勾住，四周没有东西挡着。",
+    "example": "双臂机器人交叉取物，左前臂与右腕发生接触。",
+    "intuition": "把机器人自己不同部位之间的接触单独找出来。",
+    "criterion": "当周围没有障碍仍报告相交时，检查机身内部的碰撞对，避免漏查自身干涉。",
+    "cue": "检测同一台机器人左右臂之间的干涉",
+    "field": {
+      "question": "清空外部场景后，哪几处还会报碰撞？",
+      "given": "同一台双臂机器人，固定姿态重测。原报告有左腕与右肘、右腕与货架、夹爪与机身。机身属于机器人。",
+      "choices": [
+        "左腕与右肘、夹爪与机身",
+        "只有右腕与货架",
+        "只有左腕与右肘",
+        "全部消失"
+      ],
+      "answer": 0,
+      "why": "移除货架只会消掉涉及它的碰撞。跨臂干涉和夹爪碰机身都发生在同一个机器人内部。",
+      "next": "从碰撞报告取出两个连杆名，在相同的关节姿态下复现。",
+      "english": "After removing the shelf from the simulated scene, check the left wrist against the right elbow and the gripper against the robot body at the same pose."
+    },
+    "reverse": {
+      "question": "挪走旁边的桌子，哪次折叠还会卡？",
+      "given": "两把同款折叠椅保持原来的折法。甲的靠背顶到桌沿，乙的两条椅腿互相勾住。",
+      "choices": [
+        {
+          "text": "只有甲",
+          "why": "甲卡在桌沿，桌子已经移开。"
+        },
+        {
+          "text": "两把都不会",
+          "why": "乙的椅腿还会碰到另一条椅腿。"
+        },
+        {
+          "text": "只有乙",
+          "why": "保持相同折法，移走外物不会解除椅子自身的干涉。"
+        },
+        {
+          "text": "两把都会",
+          "why": "甲原先碰到的部件已不在场。"
+        }
+      ],
+      "answer": 2
+    },
+    "aliases": [
+      "自身干涉"
+    ],
+    "guide": {
+      "what": "检查机器人自己的部件会不会互相干涉。",
+      "why": "清空桌面障碍后，手肘仍可能撞到机身或另一条手臂。",
+      "how": "在相同姿态下取出碰撞部件名，确认二者是否同属机器人。",
+      "deeper": "要过滤相邻连杆的常态接触时，再看允许碰撞矩阵。"
+    }
+  },
+  {
+    "id": "clearance",
+    "term_en": "clearance",
+    "term_zh": "最小间隙",
+    "life_title": "两辆车擦肩",
+    "robot_title": "连杆避障",
+    "source": "CS 6341 · L20 Distance to Obstacles",
+    "robot_art": "joint",
+    "line": "模型与控制",
+    "added_at": "2026-12-26",
+    "boundary": "球面减半径适用于球形近似。复杂形状要找表面最近点，沿路径的最小值还会变化。",
+    "confusable": "中心距依赖参考点，表面间隙还与物体外形和姿态有关。",
+    "branch": "碰撞检测",
+    "analogy": "两辆车并排停，真正剩下的空隙要从车身外沿量起。",
+    "example": "用两个球近似连杆和障碍物，中心距要扣除两球半径。",
+    "intuition": "离得最近的是两个表面上的点。",
+    "criterion": "当需要判断最窄处还有多大余量时，计算表面最短距离，避免直接使用中心距。",
+    "cue": "两球中心距减去各自半径得到表面间隙",
+    "field": {
+      "question": "两个球面还差多少？",
+      "given": "两个球的中心相距 120 mm，半径分别是 40 mm 和 50 mm。",
+      "choices": [
+        "70 mm",
+        "80 mm",
+        "120 mm",
+        "30 mm"
+      ],
+      "answer": 3,
+      "why": "120 − 40 − 50 = 30 mm。只扣一个半径会把另一边当作一个点。",
+      "next": "记录最近点所在的两个部件，逐帧找出最小间隙。",
+      "english": "Two spheres are 120 mm apart center to center, with radii of 40 and 50 mm. Check the 30 mm surface clearance."
+    },
+    "reverse": {
+      "question": "两张圆桌中间能留多宽的过道？",
+      "given": "两桌中心相距 3 m，半径各 1 m，量最窄处。",
+      "choices": [
+        {
+          "text": "2 m",
+          "why": "仅扣了一张桌的半径。"
+        },
+        {
+          "text": "1 m",
+          "why": "3 m 减去两边各 1 m。"
+        },
+        {
+          "text": "3 m",
+          "why": "这是圆心距。"
+        },
+        {
+          "text": "0 m",
+          "why": "两张桌子还没有碰到。"
+        }
+      ],
+      "answer": 1
+    },
+    "aliases": [
+      "净空",
+      "障碍距离"
+    ],
+    "guide": {
+      "what": "量两个表面之间最窄的空隙。",
+      "why": "没有相交，也可能没有给误差留下足够余量。",
+      "how": "对指定姿态查询最近点和表面距离，再与任务要求比较。",
+      "deeper": "运动中最窄的位置不确定时，再看距离随时间的变化。"
+    }
+  },
+  {
+    "id": "continuous-collision",
+    "term_en": "continuous collision detection",
+    "term_zh": "连续碰撞检测",
+    "life_title": "滑门与纸箱",
+    "robot_title": "端点之间的碰撞",
+    "source": "CS 6341 · L21 与 OMPL · State Validation",
+    "robot_art": "base",
+    "line": "模型与控制",
+    "added_at": "2026-12-26",
+    "boundary": "连续检测针对给定运动模型。加密离散采样仍可能跳过更薄的障碍。",
+    "confusable": "状态有效只说明一个构型满足要求，路径段有效还要检查两个构型之间的运动。",
+    "branch": "碰撞检测",
+    "analogy": "滑门开头在箱子左边，最后在右边。两张照片都没碰，过程里却会扫到箱子。",
+    "example": "仿真里夹爪沿直线移过一块薄挡板，两端都无碰撞。",
+    "intuition": "两个时刻没相交，不能推出整段运动都没相交。",
+    "criterion": "当离散采样可能跨过薄障碍时，检查整个运动区间，避免漏掉中途的相交。",
+    "cue": "检查两帧之间的完整运动是否穿过挡板",
+    "field": {
+      "question": "采样点全通过，能放行吗？",
+      "given": "仿真中，点状夹爪沿直线从 0 移到 10 cm，每 2 cm 检查一次。挡板占 4.4 到 4.6 cm。",
+      "choices": [
+        "能，采样点都没碰",
+        "不能，4 cm 处相交",
+        "不能，4 到 6 cm 之间相交",
+        "改成每 1 cm 查就能检出"
+      ],
+      "answer": 2,
+      "why": "采样只看到了挡板两侧。即使把步长减半，4 cm 和 5 cm 之间仍然会漏检。",
+      "next": "在仿真中核对插值方式，对整段运动做碰撞检查。",
+      "english": "A 2 cm sampling step misses the obstacle between 4.4 and 4.6 cm. Even a 1 cm step misses it. Check the swept segment from 4 to 6 cm."
+    },
+    "reverse": {
+      "question": "哪种拍法一定能拍到过线？",
+      "given": "纸箱前沿匀速从 0 到 12 m，相机从 0 开始按距离拍。只在 5.3 到 5.7 m 间能读到标签。",
+      "choices": [
+        {
+          "text": "每 0.5 m 一张",
+          "why": "5.5 m 在读标窗口内。"
+        },
+        {
+          "text": "每 1 m 一张",
+          "why": "5 和 6 m 之间没有照片。"
+        },
+        {
+          "text": "每 2 m 一张",
+          "why": "4 m 后就是 6 m，整段读标区都跳过了。"
+        },
+        {
+          "text": "只拍起点和终点",
+          "why": "两端都在读标窗口外。"
+        }
+      ],
+      "answer": 0
+    },
+    "aliases": [
+      "CCD",
+      "运动有效性"
+    ],
+    "guide": {
+      "what": "检查一整段运动途中有没有相交。",
+      "why": "起点和终点都没碰，仍可能穿过中间的薄障碍。",
+      "how": "描述两端姿态和中间怎么走，检查整段扫过的区域。",
+      "deeper": "要比较检测方法时，再查插值模型和连续检测支持的形状。"
+    }
+  },
+  {
+    "id": "planning-scene",
+    "term_en": "planning scene",
+    "term_zh": "规划场景",
+    "life_title": "搬家平面图",
+    "robot_title": "障碍物更新",
+    "source": "CS 6341 · HW3 与 MoveIt · Planning Scene",
+    "robot_art": "camera",
+    "line": "模型与控制",
+    "added_at": "2026-12-26",
+    "boundary": "规划场景还要考虑关节状态、跟随机器人移动的物体等信息，静态平面图没有这些内容。",
+    "confusable": "相机图像提供观测，规划场景是求解时实际使用的模型。",
+    "branch": "路径规划",
+    "analogy": "按旧平面图搬沙发，新加的柜子就成了图上看不到的障碍。",
+    "example": "相机已经看见箱子，规划器使用的世界模型却仍然是空桌面。",
+    "intuition": "规划器只能检查它实际拿到的机器人状态和环境。",
+    "criterion": "当规划结果穿过已知障碍时，核对规划所用的场景快照，避免把画面可见当成模型已更新。",
+    "cue": "检查求解时的场景快照是否包含新箱子",
+    "field": {
+      "question": "相机看见箱子，规划为何仍穿箱？",
+      "given": "10 ms 拍到箱子，20 ms 锁定场景，30 ms 箱子才写入场景。求解期间快照不变。",
+      "choices": [
+        "相机没拍到",
+        "求解用的是旧快照",
+        "箱子在锁定前已写入",
+        "本次快照会自动更新"
+      ],
+      "answer": 1,
+      "why": "求解用的是 20 ms 的快照。箱子晚了 10 ms 才写入，结束时能看到它，也改变不了这次求解。",
+      "next": "对比求解时的物体清单、坐标系和更新时间。",
+      "english": "The box was observed at 10 ms but added to the scene at 30 ms. The planner used a snapshot frozen at 20 ms. Verify which snapshot was used."
+    },
+    "reverse": {
+      "question": "哪一批搬运工拿到了新图？",
+      "given": "9:00 加了隔断，9:15 才更新平面图。甲 9:10、乙 9:20 各打印一次，9:30 同时搬家。",
+      "choices": [
+        {
+          "text": "两批都拿到了",
+          "why": "同时开工不会更新甲手里的纸质图。"
+        },
+        {
+          "text": "只有甲",
+          "why": "甲打印时，新隔断还没画进图里。"
+        },
+        {
+          "text": "两批都没拿到",
+          "why": "乙在 9:15 之后打印，已经有新图。"
+        },
+        {
+          "text": "只有乙",
+          "why": "现场改变、图纸更新、取用图纸是三个不同时间点。"
+        }
+      ],
+      "answer": 3
+    },
+    "usage": {
+      "label": "规划场景",
+      "purpose": "核对规划器看到了什么"
+    },
+    "aliases": [
+      "MoveIt",
+      "planning_scene"
+    ],
+    "guide": {
+      "what": "核对规划器这一次拿到的机器人和环境状态。",
+      "why": "相机已经看到新障碍，求解器可能仍在用旧快照。",
+      "how": "记录求解时的场景版本、物体列表、坐标系和更新时间。",
+      "deeper": "感知和规划异步运行时，再查场景同步与快照更新机制。"
+    }
+  },
+  {
+    "id": "configuration-space",
+    "term_en": "configuration space",
+    "term_zh": "构型空间",
+    "life_title": "可调座椅",
+    "robot_title": "关节空间规划",
+    "source": "CS 6341 · L20 Configuration Space",
+    "robot_art": "joint",
+    "line": "模型与控制",
+    "added_at": "2026-12-26",
+    "boundary": "坐标个数由独立自由度决定。带约束的机构不能仅凭关节数量判断。",
+    "confusable": "任务空间描述工作目标，构型空间描述机构整体怎样摆放。",
+    "branch": "路径规划",
+    "analogy": "用前后位置、靠背角和坐垫高度三项设置，记住一把座椅的完整姿态。",
+    "example": "一台固定底座的二关节平面臂，可以用两个独立关节角描述完整构型。",
+    "intuition": "一个点代表整套机构的一种姿态。",
+    "criterion": "当要区分末端相同但肘部不同的姿态时，用全部独立关节变量表示，避免只看末端点。",
+    "cue": "用整组关节角区分同一末端位置的不同姿态",
+    "field": {
+      "question": "日志有 6 列，构型就有 6 维吗？",
+      "given": "固定底座。日志含肩、肘、腕的角度和角速度。腕角始终等于肘角的相反数，肩肘独立。",
+      "choices": [
+        "2 维",
+        "3 维",
+        "4 维",
+        "6 维"
+      ],
+      "answer": 0,
+      "why": "选定肩角、肘角就定下腕角。速度描述如何变化，不增加这台手臂的独立构型变量。",
+      "next": "列出独立关节，检查是否把联动关节或速度重复计入。",
+      "english": "Six log columns describe only two independent configuration coordinates. The wrist angle is constrained to the negative of the elbow angle."
+    },
+    "reverse": {
+      "question": "这把座椅至少要存几个数？",
+      "given": "前后位置、高度、靠背角各自独立。头枕会按固定比例跟着靠背角移动。还记录调节速度。",
+      "choices": [
+        {
+          "text": "2 个",
+          "why": "三项独立设置中少了一项。"
+        },
+        {
+          "text": "4 个",
+          "why": "知道靠背角就能算出头枕位置。"
+        },
+        {
+          "text": "3 个",
+          "why": "存下三个独立设置就能恢复姿态。调节速度不决定最终姿态。"
+        },
+        {
+          "text": "5 个",
+          "why": "把联动项和速度都算成了独立设置。"
+        }
+      ],
+      "answer": 2
+    },
+    "aliases": [
+      "C-space",
+      "关节空间"
+    ],
+    "guide": {
+      "what": "用一组独立变量表示整台机器人的姿态。",
+      "why": "手指到达同一点，手肘却可能摆在不同地方。",
+      "how": "列出可独立调整的关节，去掉由其他变量唯一确定的联动项。",
+      "deeper": "开始做高维规划时，再看构型空间里的约束和障碍。"
+    }
+  },
+  {
+    "id": "rrt",
+    "term_en": "RRT",
+    "term_zh": "快速扩展随机树",
+    "life_title": "接力铺路",
+    "robot_title": "采样扩展",
+    "source": "CS 6341 · L21 Rapidly Exploring Random Trees",
+    "robot_art": "policy",
+    "line": "模型与控制",
+    "added_at": "2026-12-26",
+    "boundary": "修路类比只展示一次扩展。实用规划器还要检查边是否可行，基础 RRT 不保证最优。",
+    "confusable": "RRT 强调扩展可行路径，路径代价是评价候选路线的依据。",
+    "branch": "路径规划",
+    "analogy": "先选一个想去的地标，再从已有路网中离它最近的路口向前修一小段。",
+    "example": "规划树先采一个目标点，找最近节点，再按步长朝样本扩展并检查新边。",
+    "intuition": "样本只给方向，一次扩展可以只走一小步。",
+    "criterion": "当高维空间难以铺满网格时，从已有节点向随机样本扩展，避免枚举所有构型。",
+    "cue": "从树上最近节点朝随机样本迈一步",
+    "field": {
+      "question": "新节点会落在哪个刻度？",
+      "given": "一维树上已有 0、4、9。样本是 7，按绝对距离选最近节点，最多走 1 格。新边无碰撞。",
+      "choices": [
+        "7",
+        "5",
+        "10",
+        "8"
+      ],
+      "answer": 3,
+      "why": "距离样本 7 最近的是 9。从 9 朝 7 走 1 格，落在 8。",
+      "next": "显示样本、最近节点和候选边，核对步长与碰撞检查结果。",
+      "english": "With existing nodes at 0, 4 and 9, a sample at 7 and a step limit of 1, RRT should extend from 9 to 8."
+    },
+    "reverse": {
+      "question": "今天的新路修到哪里？",
+      "given": "直线上已有路口 2、6 和 12。向地标 9 修路，选离地标最近的路口。若等距就选较小编号，今天只修 1 格。",
+      "choices": [
+        {
+          "text": "9",
+          "why": "一天不能修到地标。"
+        },
+        {
+          "text": "7",
+          "why": "6 和 12 等距。按约定从 6 朝 9 走一格。"
+        },
+        {
+          "text": "11",
+          "why": "没有按约定选较小路口。"
+        },
+        {
+          "text": "5",
+          "why": "从 6 出发的方向反了。"
+        }
+      ],
+      "answer": 1
+    },
+    "usage": {
+      "label": "RRT",
+      "purpose": "判断采样树怎样扩展"
+    },
+    "aliases": [
+      "Rapidly-exploring Random Tree",
+      "采样规划"
+    ],
+    "guide": {
+      "what": "通过随机采样逐步探索可行路径。",
+      "why": "机械臂关节多，把所有姿态画成网格的代价很高。",
+      "how": "从已有树中找靠近样本的节点，朝样本走一小步，检查新边。",
+      "deeper": "找路困难或路线绕远时，再研究采样策略、步长和优化变体。"
+    }
+  },
+  {
+    "id": "path-cost",
+    "term_en": "path cost",
+    "term_zh": "路径代价",
+    "life_title": "送货绕路",
+    "robot_title": "路径比较",
+    "source": "CS 6341 · L21 Path Planning 与 RRT*",
+    "robot_art": "base",
+    "line": "模型与控制",
+    "added_at": "2026-12-26",
+    "boundary": "权重改变可能改变最优路线。碰撞等不可违反的限制应先作为可行性条件处理。",
+    "confusable": "可行性回答能不能走，代价回答在可行路线中如何取舍。",
+    "branch": "路径规划",
+    "analogy": "送货可以走近路也能上高架。先把时间和过路费折成同一种分值再比较。",
+    "example": "两条无碰撞路线，用长度加上转弯惩罚计算总分，按较小的代价选路。",
+    "intuition": "先给出明确的比较规则，最短的路线未必得分最低。",
+    "criterion": "当有多条可行路径时，明确计分项和权重，避免只凭长短判断优劣。",
+    "cue": "把路径长度和转弯惩罚合成一个代价",
+    "field": {
+      "question": "哪条路的代价更低？",
+      "given": "两条路都可行。每米 1 分，每转弯一次加 2 分。甲长 6 m，转 3 次。乙长 8 m，转 1 次。",
+      "choices": [
+        "甲，6 分",
+        "甲，9 分",
+        "乙，10 分",
+        "乙，8 分"
+      ],
+      "answer": 2,
+      "why": "甲是 6 + 3 × 2 = 12 分，乙是 8 + 1 × 2 = 10 分。多走 2 m 省下两次转弯。",
+      "next": "分别记录长度、转弯数和加权总分，再比较候选路径。",
+      "english": "Both routes are feasible. With a turn penalty of 2, route A costs 12 and route B costs 10. Report the cost breakdown."
+    },
+    "reverse": {
+      "question": "按约定计分，选哪条送货路线？",
+      "given": "每分钟 1 分，每元路费 2 分，越低越好。甲用 10 分钟，收费 3 元。乙用 14 分钟，免费。",
+      "choices": [
+        {
+          "text": "乙，14 分",
+          "why": "甲总分 16，乙总分 14。"
+        },
+        {
+          "text": "甲，10 分",
+          "why": "漏掉了路费。"
+        },
+        {
+          "text": "甲，13 分",
+          "why": "路费要乘以 2。"
+        },
+        {
+          "text": "两条都是 14 分",
+          "why": "甲比乙高 2 分。"
+        }
+      ],
+      "answer": 0
+    },
+    "usage": {
+      "label": "路径代价",
+      "purpose": "按任务规则比较路线"
+    },
+    "aliases": [
+      "代价函数"
+    ],
+    "guide": {
+      "what": "按任务偏好给可行路线打分。",
+      "why": "距离最短的路可能转弯更多，走起来反而更慢。",
+      "how": "先筛掉不可行路线，再统一长度、转弯和其他代价的权重。",
+      "deeper": "权重稍变结果就大变时，再看尺度归一化与多目标规划。"
+    }
+  },
+  {
+    "id": "gmo",
+    "term_en": "generalized momentum observer",
+    "term_zh": "广义动量观测器",
+    "line": "反馈与实时",
+    "branch": "扰动观测",
+    "added_at": "2026-12-26",
+    "aliases": [
+      "momentum observer",
+      "外力矩估计",
+      "动量观测器",
+      "无力传感器",
+      "关节残差"
+    ],
+    "usage": {
+      "label": "GMO",
+      "purpose": "估计关节受到的外力矩"
+    },
+    "guide": {
+      "what": "根据关节运动和驱动力矩，估计模型没算进去的那部分力矩。",
+      "why": "没有装力传感器，也想发现手臂什么时候受了外力。",
+      "how": "对齐角度、速度和力矩数据，再比较模型预测和实测运动。先测正常负载下的偏差。",
+      "deeper": "想分清接触、摩擦和负载偏差时，再查动量残差、摩擦补偿和观测器带宽。",
+      "url": "https://www.mdpi.com/1424-8220/20/15/4187"
+    },
+    "criterion": "当没有力传感器又想估计关节外力矩时，比较实际动量与模型预测，避免把驱动力矩全算成外力。",
+    "example": "同样的仿真轨迹，轻推手臂后肘部的力矩残差增大。撤掉推力，再看残差是否回到基线。",
+    "confusable": "GMO 关注关节上的额外力矩。FCL 检查模型几何，不能测出接触力。",
+    "analogy": "蹬车力度和坡度没变，车速却比预计掉得快。你怀疑车上多了一股阻力。",
+    "life_title": "骑车突然变费劲",
+    "robot_title": "隔着模型看外力",
+    "cue": "用关节动量的差异估计外力矩",
+    "robot_art": "joint",
+    "intuition": "看实际运动和预期运动差多少，反推没算进去的作用。",
+    "boundary": "刹车蹭轮、逆风都能让车减速。同样，力矩残差变大也可能来自模型误差。",
+    "source": "一阶低通滤波器速查表 · 动量观测器；Sensors 2020，20(15)，4187",
+    "field": {
+      "question": "要判断残差突增的原因，先做哪组对照？",
+      "given": "仿真换了更重的夹爪，动力学模型没更新。没有接触传感器，关节力矩残差比以前大。",
+      "choices": [
+        "保留旧模型，提高碰撞阈值",
+        "更新负载后重放同一路径",
+        "只把力矩信号滤得更平滑",
+        "把残差峰值当成接触力"
+      ],
+      "answer": 1,
+      "why": "新夹爪改变了负载。即使没有碰撞，旧模型也可能解释不了这部分力矩。",
+      "next": "在仿真里更新质量和重心，用同一段无接触轨迹比较残差。",
+      "english": "The gripper changed but the payload model did not. Compare the momentum residual on the same contact-free trajectory before attributing it to a collision.",
+      "pitfalls": [
+        "调高阈值会改变报警结果，无法检验负载误差。",
+        "",
+        "滤波可以减小噪声，消不掉模型里少算的重量。",
+        "关节力矩与接触力的单位不同，还需要知道受力位置和方向。"
+      ]
+    },
+    "reverse": {
+      "question": "同样用力蹬车，能断定有人拽车吗？",
+      "given": "今天车上多了一个装满书的包。按昨天的车重估计，起步速度比预计低。",
+      "answer": 2,
+      "choices": [
+        {
+          "text": "能，慢了就有人拽",
+          "why": "多出来的质量本身就会改变加速表现。"
+        },
+        {
+          "text": "能，拽力等于车重",
+          "why": "车重沿竖直方向，不能直接当作沿路面的阻力。"
+        },
+        {
+          "text": "先按新车重重新估计",
+          "why": "先扣除已知负载变化，剩下的偏差才值得继续查。"
+        },
+        {
+          "text": "能知道拽的是哪一侧",
+          "why": "一条速度记录没有告诉你作用位置。"
+        }
+      ]
+    },
+    "training": "decision"
+  },
+  {
+    "id": "leso",
+    "term_en": "linear extended state observer",
+    "term_zh": "线性扩张状态观测器",
+    "line": "反馈与实时",
+    "branch": "扰动观测",
+    "added_at": "2026-12-26",
+    "aliases": [
+      "扩张状态观测器",
+      "扩展状态观测器",
+      "线性扩展状态观测器",
+      "总扰动",
+      "加速度估计"
+    ],
+    "usage": {
+      "label": "LESO",
+      "purpose": "用反馈修正状态和扰动估计"
+    },
+    "guide": {
+      "what": "用测量结果不断纠正预测，估出运动状态和未知作用的总和。",
+      "why": "只知道电机出了多少力，很难判断有多少用来托住负载，多少让关节加速。",
+      "how": "给出电机输入和位置读数。先在静止段检查，估出的扰动能否抵消电机带来的加速。",
+      "deeper": "遇到估计跟不上变化或噪声太大时，再看模型阶次、输入增益和观测器带宽。",
+      "url": "https://academic.oup.com/tse/article/7/3/tdaf042/8186143"
+    },
+    "criterion": "当输入已知而负载不确定时，利用测得的输出同时修正状态与总扰动，避免只按输入推算运动。",
+    "example": "水平关节持续输出 30 N·m 托住负载，位置一直不变。观测收敛后，估计加速度应接近零。",
+    "confusable": "低通滤波主要平滑读数。LESO 还利用输入和模型，估计未解释的总作用。",
+    "life_title": "逆风骑行",
+    "robot_title": "托住负载时的加速度",
+    "analogy": "踩下踏板，先估计车会加速多少。再看车速表，修正先前低估的总阻力。",
+    "cue": "用位置误差逐拍修正状态和总扰动",
+    "robot_art": "signals",
+    "intuition": "输入先给出预期，实际反馈不断纠正预期。",
+    "boundary": "车速表不能单独分出坡度和逆风。总扰动也不会自动告诉你每个原因。",
+    "source": "LESO 关节加速度估计 · 单关节算例；TSE，tdaf042",
+    "field": {
+      "question": "观测器会估出多大的扰动项？",
+      "given": "关节托着重物一直没动。电机单独能产生 +4 rad/s² 的加速度。模型把负载等其余作用都算进扰动。估计已稳定。",
+      "choices": [
+        "约 +4 rad/s²",
+        "约 0 rad/s²",
+        "约 −4 rad/s²",
+        "约 −8 rad/s²"
+      ],
+      "answer": 2,
+      "why": "静止时总加速度为零。电机贡献 +4，其他作用合起来就要贡献 −4。",
+      "next": "在同一张图上对齐输入项、扰动估计和两者的和，先看静止段。",
+      "english": "The joint is stationary under load. Verify that the nominal input and estimated total disturbance cancel in the acceleration estimate.",
+      "pitfalls": [
+        "同号会把加速度加到 +8，与静止矛盾。",
+        "零是总加速度。若扰动为零，电机会使关节加速。",
+        "",
+        "两项相加为 −4，关节就无法持续静止。"
+      ]
+    },
+    "reverse": {
+      "question": "踩得更用力，为什么仍是匀速？",
+      "given": "模型只看踩踏，预测会加速。实测车速一直没变。假设测速准确，只估计沿前进方向的总作用。",
+      "answer": 0,
+      "choices": [
+        {
+          "text": "还存在抵消加速的作用",
+          "why": "速度没有改变，沿前进方向的合力接近零。"
+        },
+        {
+          "text": "车速会一直增加",
+          "why": "这只沿用了最初预测，忽略了连续的匀速读数。"
+        },
+        {
+          "text": "确定是轮胎漏气",
+          "why": "匀速不能区分路面、逆风或轮胎阻力。"
+        },
+        {
+          "text": "脚下没有用力",
+          "why": "踩踏输入已知，匀速并不说明输入为零。"
+        }
+      ]
+    },
+    "training": "decision"
+  },
+  {
+    "id": "fcl",
+    "term_en": "Flexible Collision Library",
+    "term_zh": "碰撞检测库",
+    "line": "模型与控制",
+    "branch": "碰撞检测",
+    "added_at": "2026-12-26",
+    "aliases": [
+      "碰撞库",
+      "几何碰撞",
+      "间距查询",
+      "碰撞检测库"
+    ],
+    "usage": {
+      "label": "FCL",
+      "purpose": "查两个几何体会不会碰、相隔多远"
+    },
+    "guide": {
+      "what": "检查两个物体模型有没有相交，或量出表面之间的最短距离。",
+      "why": "画面看起来能通过，不代表夹爪与桌面之间留够了间隙。",
+      "how": "准备碰撞形状和同一坐标系下的位姿。查相交用碰撞查询，量余量用距离查询。",
+      "deeper": "要查整段运动、处理复杂网格或加速大量碰撞对时，再看连续检测与包围体层次结构。",
+      "url": "https://github.com/flexible-collision-library/fcl"
+    },
+    "criterion": "当要验证模型是否相交或量出间隙时，输入几何体与位姿做查询，避免凭渲染图判断能否通过。",
+    "example": "仿真中的夹爪和桌面没有相交，最近却只隔 2 mm。题设要求至少 5 mm，这个姿态仍不合格。",
+    "confusable": "FCL 回答几何关系。规划器可以调用它检查候选路径，具体绕哪边仍由规划器决定。",
+    "life_title": "沙发能过门吗",
+    "robot_title": "夹爪和桌面的距离",
+    "analogy": "用纸板剪出沙发轮廓，在按比例画好的门口摆一摆。没压到门框后，还要量最窄处剩多少空隙。",
+    "cue": "用模型和位姿查询夹爪与桌面的间隙",
+    "robot_art": "grip",
+    "intuition": "把外形放到正确的位置，再判断是否相交或还差多远。",
+    "boundary": "纸样没有厚度。几何查询也只对输入的模型负责，漏掉的电缆不会凭空出现。",
+    "source": "FCL 官方文档 · Collision detection / Distance computation",
+    "field": {
+      "question": "没有相交，能证明留够 5 mm 吗？",
+      "given": "夹爪与桌面模型已对齐。当前只得到一个布尔结果「未碰撞」。仿真任务还要求最短间隙至少 5 mm。",
+      "choices": [
+        "能，间距至少 5 mm",
+        "再查表面最短距离",
+        "查两个物体的中心距",
+        "在相同位姿重复碰撞查询"
+      ],
+      "answer": 1,
+      "why": "未相交时，间隙可能只有 1 mm。布尔值没有给出距离，中心距又忽略了外形。",
+      "next": "对相同模型和位姿执行距离查询，把最近点画出来，再和 5 mm 比较。",
+      "english": "A negative collision result does not establish a 5 mm clearance. Query the minimum surface distance for the same poses.",
+      "pitfalls": [
+        "哪怕只隔 1 mm，模型也可能没有相交。",
+        "",
+        "中心距没有考虑夹爪与桌面的外形。",
+        "同一个布尔查询重复多少次，都没有测量间隙。"
+      ]
+    },
+    "reverse": {
+      "question": "沙发能过门，能加保护垫吗？",
+      "given": "沙发居中直过，已知裸沙发没碰门框。现在左右各加一层 2 cm 的垫子，要求不接触门框。还要知道什么？",
+      "answer": 0,
+      "choices": [
+        {
+          "text": "原来每侧是否都留出超过 2 cm",
+          "why": "每侧空隙都要能容下垫子，并且还能留出正间隙。"
+        },
+        {
+          "text": "门是否比沙发宽了 2 cm 以上",
+          "why": "两侧各加 2 cm，总宽多了 4 cm。仅比裸沙发宽 3 cm 的门也符合这个条件，却无法通过。"
+        },
+        {
+          "text": "原来每侧是否恰好有 2 cm",
+          "why": "正好 2 cm 时，垫子恰好碰到门框。题目要求不接触。"
+        },
+        {
+          "text": "门与沙发的中心是否对齐",
+          "why": "题设已经居中，仍然需要知道两侧各有多宽。"
+        }
+      ]
+    },
+    "training": "decision"
+  },
+  {
+    "id": "toppra",
+    "term_en": "Time-Optimal Path Parameterization by Reachability Analysis",
+    "term_zh": "基于可达性分析的时间最优路径参数化",
+    "line": "模型与控制",
+    "branch": "轨迹规划",
+    "added_at": "2026-12-26",
+    "aliases": [
+      "TOPP-RA",
+      "时间最优路径参数化",
+      "沿路径调速",
+      "时间最优轨迹",
+      "路径赋时"
+    ],
+    "usage": {
+      "label": "TOPPRA",
+      "purpose": "给已定路线安排快慢"
+    },
+    "guide": {
+      "what": "路线不变，算出满足限制的最快走法。",
+      "why": "每个关节的速度和加速度都有上限。匀速扫过一条弯路，某个关节仍可能超限。",
+      "how": "给出光滑路径、关节限速、加速度限制和起止速度。得到带时间的轨迹，再检查各关节的峰值。",
+      "deeper": "遇到无解时，再看路径离散和可达集。还要限制加加速度时，先核对求解器支持哪些约束。",
+      "url": "https://github.com/hungpham2511/toppra"
+    },
+    "criterion": "当几何路线已确定且想在约束下尽快走完时，沿路径安排速度，避免改掉必须经过的姿态。",
+    "example": "夹爪必须沿 A、B、C 三点确定的曲线走。降低腕关节速度上限后，路径保留，经过 B 的时刻可以改变。",
+    "confusable": "路径规划决定从哪里走。TOPPRA 接收已有路径，负责给它安排时间。只有起终状态时要先解决路径问题。",
+    "life_title": "列车排时刻表",
+    "robot_title": "保留绕障曲线",
+    "analogy": "铁轨和车站已经建好，列车要守住弯道限速，又要尽早到站。能调整的是各段快慢。",
+    "cue": "保留几何路径并按关节约束安排快慢",
+    "robot_art": "signals",
+    "intuition": "固定要走的路线，在局部限制下安排整段速度。",
+    "boundary": "如果轨道本身断了，换时刻表没用。几何路径穿过固定障碍时，单靠放慢也绕不开。",
+    "source": "TOPPRA 与 Ruckig 实战对照；toppra 项目文档",
+    "field": {
+      "question": "腕关节限速调低后，该让 TOPPRA 改什么？",
+      "given": "机械臂沿一条已验证的路径绕过支架。旧轨迹有一段超出新限速。路径必须原样保留，完成时间可以变。",
+      "choices": [
+        "删去转弯处的中间姿态",
+        "把弯道换成更短的直线",
+        "将超限的关节角度截断",
+        "重新分配沿途各段用时"
+      ],
+      "answer": 3,
+      "why": "路线已给定，剩下的自由度是沿路线前进的快慢。约束改变时，可以重新计算时间分配。",
+      "next": "对比调速前后的关节路径，再检查每个关节的速度和加速度峰值。",
+      "english": "Retime the existing path under the new wrist velocity limit. Verify the geometry and check joint velocity and acceleration peaks.",
+      "pitfalls": [
+        "删去中间姿态可能改变已验证的曲线。",
+        "走直线改变了路线，可能会穿过支架。",
+        "超限的是速度。截断角度还会改变机械臂经过的姿态。",
+        ""
+      ]
+    },
+    "reverse": {
+      "question": "弯道限速降低，还想早点到站，能改什么？",
+      "given": "列车的线路、停靠站和发车时刻都固定。只允许调整行驶速度。",
+      "answer": 2,
+      "choices": [
+        {
+          "text": "全程沿用原来的最高车速",
+          "why": "原来的最高速不能保证符合新的弯道限速。"
+        },
+        {
+          "text": "跳过最花时间的一站",
+          "why": "跳站改变了固定的停靠计划。"
+        },
+        {
+          "text": "弯道减速，直道尽量追回时间",
+          "why": "在同一条线路上重新分配速度，同时遵守每段的限制。"
+        },
+        {
+          "text": "把发车时刻提前五分钟",
+          "why": "题中规定发车时刻不变。"
+        }
+      ]
+    },
+    "training": "decision"
+  }
+]

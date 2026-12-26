@@ -1,0 +1,25 @@
+# Local design studies, screenshots and review notes
+.oil-ui/
+UI-review.md
+.review/
+.DS_Store
+*~
+*.log
+*.csv
+*.zip
+.env
+.env.*
+.agents/
+.codex/
+.vscode/
+.idea/
+node_modules/
+playwright-report/
+test-results/
+coverage/
+dist/
+*.local.*
+*.pem
+*.key
+*.p12
+*.mobileprovision
