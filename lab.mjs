@@ -191,4 +191,8 @@ $("transfer").onclick = () => {
   $("question").focus({ preventScroll: true });
 };
 configure();
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  navigator.serviceWorker
+    .register("./sw.js", { scope: "./", updateViaCache: "none" })
+    .catch(() => {});
+}

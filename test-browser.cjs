@@ -56,10 +56,7 @@ async function open(browser, width, height, hash = "") {
     }
     return [manifest.name, manifest.short_name];
   });
-  assert.deepEqual(offlineBrand, [
-    "Robot Reflex 反射弧",
-    "Robot Reflex 反射弧",
-  ]);
+  assert.deepEqual(offlineBrand, ["Robot Reflex 反射弧", "Robot Reflex"]);
   return page;
 }
 const state = (page) =>
@@ -141,7 +138,7 @@ async function graded(page, key, correct) {
     );
     assert((await page.textContent(".prompt")).includes(w.reverse.question));
   }
-  // The wide layout intentionally hides the inline illustration on graph questions.
+  // On graph questions the signal chart replaces the decorative scene at all sizes.
   if (before.kind === "field" && w.field.plot) {
     const chart = page.locator(".trace svg");
     const dim = await chart.boundingBox();
@@ -157,11 +154,9 @@ async function graded(page, key, correct) {
       data.values.length,
     );
   }
-  if (
-    !w.field?.plot ||
-    before.kind !== "field" ||
-    page.viewportSize().width <= 580
-  ) {
+  if (before.kind === "field" && w.field?.plot) {
+    assert.equal(await page.locator(".story .art:visible").count(), 0);
+  } else {
     await page.waitForSelector(".story .art", { state: "visible" });
   }
   if (await page.locator(".story .art").isVisible()) {
@@ -223,7 +218,7 @@ async function graded(page, key, correct) {
 async function daily(b) {
   const page = await open(b, 390, 844);
   assert.equal(await page.innerText(".motto"), "把工程原理，练成条件反射。");
-  assert.equal(await page.innerText(".logo small"), "机器人概念直觉训练器");
+  assert.equal(await page.innerText(".logo small"), "机器人概念直觉训练");
   assert.equal(await page.locator(".trace .pin").count(), 2);
   assert.equal((await state(page)).daily.pending.kind, "field");
   await page.click(".hint summary");
@@ -893,7 +888,7 @@ async function catalogAndRecords(b) {
   const page = await open(b, 390, 844, "#explore");
   const baseData = await state(page);
   const selectors = ["explore", "today"];
-  assert.equal(await page.locator("nav button").count(), 2);
+  assert.equal(await page.locator("nav button").count(), 3);
   for (const key of selectors)
     assert.equal(await page.locator(`nav [data-nav=${key}]`).count(), 1);
   assert.equal(await page.locator(".plan-jump").count(), 2);
@@ -985,6 +980,8 @@ async function catalogAndRecords(b) {
   await page.click("[data-tier=全部]");
   assert.equal(await page.locator(".domain-item").count(), 10);
   await page.click(".featured-topic");
+  if (!(await page.isVisible("#reply")))
+    await page.click(".topic-practice summary");
   await page.waitForSelector("#reply");
   assert.equal(await page.innerText(".topic-scene"), pilot.scenario);
   assert(!(await page.locator(".topic-back").isVisible()));
@@ -1012,6 +1009,8 @@ async function catalogAndRecords(b) {
   await page.click('[data-nav="ai/034"]');
   await page.waitForSelector('[data-topic="ai:034"]');
   assert.equal(await page.locator("#reply").count(), 0);
+  if (!(await page.isVisible("#show-back")))
+    await page.click(".topic-practice summary");
   await page.click("#show-back");
   await page.waitForSelector(".pending");
   assert.equal(await page.inputValue("#self-level"), "");
@@ -1452,6 +1451,9 @@ async function course(browser) {
       await tap(".chapter-group[open] summary");
       await tap(".chapter-group:nth-child(2) summary");
       await tap(".chapter-group:nth-child(2) .point-row");
+      await page.waitForSelector("[data-topic]");
+      if (!(await page.isVisible("#show-back")))
+        await tap(".topic-practice summary");
       await page.waitForSelector("#show-back");
       await tap("#show-back");
       await page.check("#self-check");

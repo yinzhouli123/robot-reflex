@@ -1,3 +1,10 @@
+import {
+  explain,
+  matchReading,
+  readingLink,
+  collisionEntry,
+  bandsClue,
+} from "./reflex.mjs";
 import { makeMap } from "./knowledge.mjs";
 import { createMapUI } from "./knowledge-ui.mjs";
 import {
@@ -103,6 +110,9 @@ function save() {
 }
 
 function theme(dark) {
+  document.querySelector('meta[name="theme-color"]').content = dark
+    ? "#141f2c"
+    : "#f9f8f1";
   document.documentElement.classList.toggle("dark", dark);
   $("#theme").setAttribute("aria-pressed", String(dark));
   $("#theme").innerHTML = icon(dark ? 5 : 4);
@@ -279,6 +289,45 @@ main.addEventListener("click", (e) => {
   }
 });
 
+const guideKey = "reflex.reader.chapter";
+const resumeId = () => {
+  try {
+    const id = localStorage.getItem(guideKey);
+    return [
+      "gmo",
+      "toppra",
+      "hysteresis",
+      "continuous-collision",
+      "R001",
+      "003",
+      "031",
+      "043",
+    ].includes(id)
+      ? id
+      : "";
+  } catch {
+    return "";
+  }
+};
+function guideUrl() {
+  const id = resumeId();
+  return "handbook.html" + (id ? "#" + id : "");
+}
+function openGuide() {
+  try {
+    sessionStorage.setItem("reflex.reader.from", location.hash || "#today");
+  } catch {}
+  location.href = guideUrl();
+}
+window.addEventListener("pageshow", (event) => {
+  if (!event.persisted) return;
+  try {
+    const recent = localStorage.getItem("mode");
+    if (recent) theme(recent === "dark");
+  } catch {}
+  const a = document.querySelector(".book-guide-link");
+  if (a) a.href = guideUrl();
+});
 function init() {
   day = date();
   if (state.daily?.day !== day || !state.daily.ids.length)
@@ -410,6 +459,13 @@ function render(focus) {
         `<button data-nav="${key}" ${key === section ? 'aria-current="page" class="active"' : ""}>${icon(i)}<span>${name}</span></button>`,
     )
     .join("");
+  const readerButton = document.createElement("button");
+  readerButton.className = "manual-tab";
+  readerButton.type = "button";
+  readerButton.innerHTML =
+    '<svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg><span>手册</span>';
+  readerButton.onclick = openGuide;
+  $("nav").insertBefore(readerButton, $("nav").lastElementChild);
   let count = 0,
     k = state.days.includes(day) ? 0 : 1;
   while (state.days.includes(date(-k++))) count++;
@@ -426,7 +482,8 @@ function render(focus) {
     maps.restoreView();
   } else {
     browse(focus);
-    if (["domains", "ai", "books"].includes(page)) maps.restoreView();
+    if (["domains", "ai", "books", "library"].includes(page))
+      maps.restoreView();
   }
   if (session?.mode === "daily")
     main.insertAdjacentHTML(
@@ -667,10 +724,13 @@ function challenge(w, q, c) {
     typed = q.ids.length === 1,
     hasPlot = field && w.field.plot;
   const clue =
-    w.analogy && q.kind !== "match"
-      ? `<details class="hint"><summary>${icon(11)}看类比</summary>
+    hasPlot && w.id === "hysteresis"
+      ? `<details class="hint"><summary>${icon(11)}两条线怎么读？</summary>
+      <div class="clue band-clue">${bandsClue}<p>${measure(w.analogy)}</p></div></details>`
+      : w.analogy && q.kind !== "match"
+        ? `<details class="hint"><summary>${icon(11)}看类比</summary>
       <div class="clue">${lifeArt(w)}<p>${measure(w.analogy)}</p></div></details>`
-      : "";
+        : "";
   const label = rev
     ? w.usage?.label || w.term_zh + " · " + w.term_en
     : branchName(w);
@@ -712,7 +772,7 @@ function challenge(w, q, c) {
     ${
       typed
         ? `<input id="typed" type="text" aria-label="输入英文术语" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="输入英文术语">`
-        : `<div class="grid ${compact ? "compact" : ""} ${c.long ? "long" : ""}">${c.choices.map((text, i) => `<button class="opt" aria-pressed="false"><kbd>${"ABCD"[i]}</kbd><span>${measure(text)}</span></button>`).join("")}</div>`
+        : `<div class="grid ${w.id === "hysteresis" && hasPlot ? "numeric" : ""} ${compact ? "compact" : ""} ${c.long ? "long" : ""}">${c.choices.map((text, i) => `<button class="opt" aria-pressed="false"><kbd>${"ABCD"[i]}</kbd><span>${measure(text)}</span></button>`).join("")}</div>`
     }
     ${action("确认答案" + icon(9), true, (typed ? "" : `<kbd>A</kbd> – <kbd>${"ABCD"[c.choices.length - 1]}</kbd> 选择　`) + enter + " 确认")}
    </section>`;
@@ -937,7 +997,7 @@ function bookMeter(book) {
 function shelfEntry(b) {
   const { topics, questions } = maps.bookCounts(b);
   return `<button class="volume" data-nav="book/${b.id}">
-  ${cover(b)}<span class="book-topic"><b>${esc(b.title)}</b><span>${esc(b.question)}</span></span>
+  ${cover(b)}<span class="book-topic"><b>${esc(b.title)}</b><span>${esc(b.id === "collision" ? "仿真能通过，为什么还会撞？" : b.question)}</span></span>
   <span class="volume-data">${bookMeter(b)}<small>${topics ? `${topics} 个知识点 · ${questions} 道综合题` : ""}</small></span>${icon(9)}</button>`;
 }
 function bookshelf() {
@@ -984,6 +1044,7 @@ function bookDetail(book) {
  <div class="volume-head">${cover(book)}
    <div><h1>${esc(book.title)}</h1><p>${esc(book.goal)}</p>${bookMeter(book)}</div>
  </div>
+ ${book.id === "collision" && book.ids.includes("continuous-collision") ? collisionEntry() : ""}
  <div id="book-pane"></div></section>`;
 
   const base = `<button class="primary" id="book-start">${title}${icon(9)}</button><div class="row book-meta"><h2>现场判断</h2><span>已答对 ${passed} / ${total}</span></div>
@@ -1033,18 +1094,26 @@ function explore() {
   <button class="text-link" data-nav="library">${words.length} 张训练卡 ${icon(9)}</button></div>
   ${searchBox()}
   <div class="explore-home">
+    ${collisionEntry()}
+    <a class="book-guide-link" href="${guideUrl()}">图解手册 <span>8 篇讲解 →</span></a>
+    <details class="field-guide"><summary>按场景查概念 <small>9 个场景 · 45 篇</small></summary>${guideSections()}</details>
     ${maps.gateways()}
     <div class="row shelf-title"><h2>场景词本</h2>
      <small>${books.length} 本</small>
     </div>
     ${books.length ? bookshelf() : '<p class="no-result">暂无可用词本</p>'}
   </div>
-  <div class="list search-results"></div>`;
+  <div class="list search-results"></div><p class="offline-info">已可离线使用 · 进度保存在本机</p>`;
+  try {
+    fieldPanel().open =
+      sessionStorage.getItem("reflex.reader.panel") === "open";
+  } catch {}
   $(".search input").oninput = (e) => {
     const term = e.target.value.trim();
     $(".explore-home").hidden = !!term;
 
-    const prompts = term ? maps.search(term) : "";
+    const match = term && matchReading(term);
+    const prompts = term ? maps.search(term, match) : "";
     const hits = term ? searchCards(words, term) : [];
     const vocab = hits.length
       ? `${prompts ? `<h2 class="match-title">训练概念 <small>${hits.length} 个</small></h2>` : ""}${results(hits)}`
@@ -1060,7 +1129,7 @@ function explore() {
       ? `<div class="found-books">${foundBooks.map((b) => `<button data-nav="book/${b.id}">${icon(3)}${esc(b.title)} · 场景词本 ${icon(9)}</button>`).join("")}</div>`
       : "";
     $(".search-results").innerHTML = term
-      ? shelves + vocab + prompts || results([])
+      ? readingLink(match) + shelves + vocab + prompts || results([])
       : "";
   };
 }
@@ -1143,8 +1212,19 @@ function browse(focus) {
   const selected = library && focus && word(focus);
   const back =
     library && !pausedView
-      ? `<button data-nav="explore" class="book-back">${icon(17)}探索</button>`
+      ? maps.backButton("explore", "探索")
       : `<button data-nav="records" class="book-back">${icon(17)}学习记录</button>`;
+  if (selected && explain(selected.id)) {
+    main.innerHTML = `<div class="row single-head">${back}<button data-nav="library" class="text-link">全部概念 ${icon(9)}</button></div>
+    <article class="panel reader-panel">${explain(selected.id)}
+      <div class="read-practice">
+      ${selected.field ? `<button class="secondary" data-nav="field/${selected.id}">练现场题 ${icon(9)}</button>` : ""}
+      ${selected.reverse ? `<button class="secondary" data-nav="reverse/${selected.id}">反向类比 ${icon(18)}</button>` : ""}
+      </div>
+      ${["gmo", "toppra"].includes(selected.id) ? "" : extraNotes(selected)}
+    </article>`;
+    return;
+  }
   if (selected) {
     noteView(selected);
     main.innerHTML = `<div class="row single-head">${back}<button data-nav="library" class="text-link">全部概念 ${icon(9)}</button></div>
@@ -1189,12 +1269,31 @@ main.addEventListener(
   "toggle",
   (e) => {
     const el = e.target;
+    if (el.matches("details.hint") && el.open) {
+      // If the explanation pushes choices below the mobile bar, keep the hint
+      // and the answer area in sight. On shorter screens, the page scrolls.
+      const bottom = $("nav").getBoundingClientRect();
+      const grid = $(".challenge .grid");
+      if (grid && bottom.top > innerHeight / 2) {
+        const end = $("#submit") || grid;
+        const gap = end.getBoundingClientRect().bottom + 12 - bottom.top;
+        const space = el.closest(".tags").getBoundingClientRect().top - 12;
+        if (gap > 0 && space > 0) {
+          const headerBottom = $("header").getBoundingClientRect().bottom;
+          scrollBy(0, Math.min(Math.max(gap, headerBottom), space));
+        }
+      }
+    }
     if (!el.matches("details.entry") || !el.open) return;
     noteView(word(el.dataset.id));
     if (!el.querySelector(".detail"))
       el.insertAdjacentHTML("beforeend", detail(word(el.dataset.id)));
     const links = el.querySelector(".practice-links");
-    if (links && links.getBoundingClientRect().bottom > innerHeight - 84)
+    if (
+      links &&
+      !el.closest(".search-results") &&
+      links.getBoundingClientRect().bottom > innerHeight - 84
+    )
       el.scrollIntoView({ block: "start" });
   },
   true,
@@ -1510,6 +1609,169 @@ const learningLines = createLines({
   detail,
   noteView,
 });
+
+const fieldPanel = () => document.querySelector(".field-guide");
+document.addEventListener(
+  "toggle",
+  (event) => {
+    if (event.target.matches?.(".field-guide")) {
+      try {
+        sessionStorage.setItem(
+          "reflex.reader.panel",
+          event.target.open ? "open" : "closed",
+        );
+      } catch {}
+    }
+  },
+  true,
+);
+function guideSections() {
+  const stories = [
+    {
+      title: "换了夹爪，没人推也起拖",
+      links: [
+        ["library/backward-difference", "后向差分"],
+        ["library/hysteresis", "迟滞"],
+        ["library/gravity-compensation", "重力补偿"],
+        ["library/gmo", "GMO"],
+        ["library/leso", "LESO"],
+      ],
+    },
+    {
+      title: "夹爪明明没碰，为什么这条路过不了？",
+      links: [
+        ["library/collision-geometry", "碰撞几何体"],
+        ["library/fcl", "FCL"],
+        ["library/clearance", "最小间隙"],
+        ["library/continuous-collision", "CCD"],
+        ["library/toppra", "TOPPRA"],
+      ],
+    },
+    {
+      title: "能摸到杯子，为什么端不平？",
+      links: [
+        ["domains/R001", "DOF"],
+        ["library/inverse-kinematics", "IK"],
+        ["library/jacobian", "雅可比矩阵"],
+        ["library/singularity", "运动学奇异位形"],
+        ["library/retargeting", "动作重定向"],
+      ],
+    },
+    {
+      title: "杯子停着抓得准，一动就抓偏",
+      links: [
+        ["library/frame-transform", "坐标变换"],
+        ["library/hand-eye-calibration", "手眼标定"],
+        ["library/clock-synchronization", "时钟同步"],
+        ["library/time-alignment", "时间对齐"],
+        ["library/latency", "延迟"],
+      ],
+    },
+    {
+      title: "同一块垫子，为什么推得越快越硬？",
+      links: [
+        ["library/stiffness", "刚度"],
+        ["library/damping", "阻尼"],
+        ["library/impedance-control", "阻抗控制"],
+        ["library/admittance-control", "导纳控制"],
+        ["library/force-feedback", "力反馈"],
+      ],
+    },
+    {
+      title: "看示范学得很好，自己抓却总是偏",
+      links: [
+        ["library/data-collection", "数据采集"],
+        ["library/imitation-learning", "模仿学习"],
+        ["library/out-of-distribution", "OOD"],
+        ["library/action-chunking", "动作分块"],
+        ["library/failure-recovery", "失败恢复"],
+      ],
+    },
+    {
+      title: "录包里有图，控制器却说没收到",
+      links: [
+        ["ai/055", "基于证据的验证"],
+        ["ai/022", "上下文工程"],
+        ["library/qos-compatibility", "服务质量兼容性"],
+        ["ai/102", "录包回放"],
+        ["ai/062", "根因分析"],
+      ],
+    },
+    {
+      title: "AI 找到说明书，为什么还填错单位？",
+      links: [
+        ["ai/005", "幻觉"],
+        ["ai/028", "RAG"],
+        ["ai/003", "上下文窗口"],
+        ["ai/004", "上下文压缩"],
+        ["ai/025", "上下文交接"],
+      ],
+    },
+    {
+      title: "AI 说做完了，凭什么可以收尾？",
+      links: [
+        ["ai/031", "持续目标"],
+        ["ai/034", "验收标准"],
+        ["ai/043", "TDD"],
+        ["ai/056", "独立验证"],
+        ["ai/058", "回归测试"],
+      ],
+    },
+  ];
+  return stories
+    .map(
+      (s) =>
+        "<section><h3>" +
+        esc(s.title) +
+        "</h3><div>" +
+        s.links
+          .map(
+            ([url, label]) =>
+              '<button data-nav="' + url + '">' + esc(label) + "</button>",
+          )
+          .join("") +
+        "</div></section>",
+    )
+    .join("");
+}
+document.addEventListener("click", (e) => {
+  if (e.target.closest(".book-guide-link") && !e.metaKey && !e.ctrlKey) {
+    e.preventDefault();
+    openGuide();
+  }
+});
+
 init();
 route();
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  const base = new URL("./", location.href).href;
+  navigator.serviceWorker
+    .register("./sw.js", { scope: "./", updateViaCache: "none" })
+    .then((reg) => {
+      // An older controller may still be serving the previous version during an upgrade.
+      const verify = async () => {
+        if (reg.scope !== base || reg.active?.state !== "activated") return;
+        try {
+          const keys = await caches.keys();
+          if (keys.some((key) => key.startsWith("rr-blue:" + base + ":"))) {
+            const cached = await caches.match(
+              new URL("handbook.html", base).href,
+            );
+            if (cached) document.documentElement.dataset.offline = "ready";
+          }
+        } catch {}
+      };
+      const watch = () => {
+        const worker = reg.installing || reg.waiting || reg.active;
+        worker?.addEventListener("statechange", verify);
+        verify();
+      };
+      reg.addEventListener("updatefound", watch);
+      navigator.serviceWorker.addEventListener("controllerchange", verify);
+      watch();
+      navigator.serviceWorker.ready.then(verify);
+    })
+    .catch(() => {
+      document.documentElement.dataset.offline = "unavailable";
+    });
+}

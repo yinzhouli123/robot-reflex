@@ -1,3 +1,4 @@
+import { explain } from "./reflex.mjs";
 import { createRoutes } from "./routes-ui.mjs";
 import { esc, measure } from "./lesson-ui.mjs";
 import { searchCards, date } from "./core.mjs";
@@ -41,31 +42,33 @@ export function createMapUI({
       dest === "ai";
     const known =
       typeof prev === "string" &&
-      /^(domains|ai|explore|books|book|map|records)(\/[a-zA-Z0-9_-]+)*$/.test(
+      /^(domains|ai|explore|books|book|map|records|library)(\/[a-zA-Z0-9_-]+)*$/.test(
         prev,
       );
     if (known && inCourse && prev !== dest) {
-      const title = prev.startsWith("book/")
-        ? "返回词本"
-        : prev === "map"
-          ? "返回学习线"
-          : prev === "explore" || prev === "books"
-            ? "返回探索"
-            : prev === "records"
-              ? "学习记录"
-              : prev === "domains"
-                ? "综合任务"
-                : prev === "domains/topics"
-                  ? "知识点"
-                  : prev === "domains/routes"
-                    ? "学习路径"
-                    : prev.startsWith("domains/L")
-                      ? "返回路径"
-                      : prev.startsWith("domains/S")
-                        ? "返回任务"
-                        : prev === "ai"
-                          ? "AI 辅助工程"
-                          : "返回上页";
+      const title = prev.startsWith("library/")
+        ? "返回概念"
+        : prev.startsWith("book/")
+          ? "返回词本"
+          : prev === "map"
+            ? "返回学习线"
+            : prev === "explore" || prev === "books"
+              ? "返回探索"
+              : prev === "records"
+                ? "学习记录"
+                : prev === "domains"
+                  ? "综合任务"
+                  : prev === "domains/topics"
+                    ? "知识点"
+                    : prev === "domains/routes"
+                      ? "学习路径"
+                      : prev.startsWith("domains/L")
+                        ? "返回路径"
+                        : prev.startsWith("domains/S")
+                          ? "返回任务"
+                          : prev === "ai"
+                            ? "AI 辅助工程"
+                            : "返回上页";
       return `<button data-nav="${prev}" class="book-back">${icon(17)}${title}</button>`;
     }
     return `<button data-nav="${dest}" class="book-back">${icon(17)}${esc(txt)}</button>`;
@@ -135,9 +138,11 @@ export function createMapUI({
      <span><b>${esc(item.term_zh)} ${showEn ? `<span lang="en">${esc(item.term_en)}</span>` : ""}</b><span class="topic-question">${esc(item.front)}</span></span>
      ${displayId ? `<small>${plan === ai ? "AI" : "机器人"}</small>` : rated !== "未评估" ? `<small class="done-label">${record.ratings[key] === 5 ? "能总结复用" : esc(rated.slice(3))}</small>` : record.done[key] ? `<small class="done-label">已自测</small>` : ""}${icon(9)}</button>`;
   }
-  function search(term) {
+  function search(term, featuredId) {
     const hits = plans.flatMap((p) =>
-      searchMap(p, term).map(({ item }) => ({ item, p })),
+      searchMap(p, term)
+        .filter(({ item }) => item.id !== featuredId)
+        .map(({ item }) => ({ item, p })),
     );
     return (
       routes.search(term) +
@@ -309,16 +314,19 @@ export function createMapUI({
   function itemView(plan, { item, mod }) {
     const key = keyFor(plan, item);
     const pilot = key === "ai:031";
+    const reading = explain(item.id);
     const fromPath = plan === robot ? routes.breadcrumb(item) : "";
     const previous = record.answers[key] || "";
     const own = record.done[key];
+    const from = history.state?.catalogFrom?.split("/")[0];
+    const openPractice = previous || own || from === "ai" || from === "domains";
     const title =
       plan === ai
         ? `${esc(item.term_en)} <small>${esc(item.term_zh)}</small>`
         : `${esc(item.term_zh)} <small lang="en">${esc(item.term_en)}</small>`;
     main.innerHTML = `<div class="row map-up">${fromPath || backButton(`${plan.route}/${mod.id}`, mod.title)}<small>${statusText(priorityFor(plan, mod, record))}</small></div>
    <article class="topic-panel panel" data-topic="${esc(key)}">
-    <h1>${title}</h1>
+    ${reading ? reading + `<details class="topic-practice read-more" ${openPractice ? "open" : ""}><summary>试着自己判断</summary>` : `<h1>${title}</h1>`}
     ${item.scenario ? `<p class="topic-scene">${esc(item.scenario)}</p>` : `<p class="self-test">${esc(item.front)}</p>`}
     ${
       pilot
@@ -330,7 +338,7 @@ export function createMapUI({
     }
     <div class="topic-actions"><button id="show-back" class="primary" ${pilot && !previous ? "disabled" : ""}>${pilot ? (previous ? "保存并查看背面" : "写完了，保存回答") : "想好了，查看背面"}${icon(9)}</button></div>
     <div class="save-state" role="status"></div>
-    <section class="topic-back" hidden></section>
+    <section class="topic-back" hidden></section>${reading ? "</details>" : ""}
    ${fromPath ? routes.stepBar(item) : ""}</article>`;
     const reply = $("#reply"),
       btn = $("#show-back"),
@@ -459,7 +467,12 @@ export function createMapUI({
     const here = location.hash.slice(1);
     if (here === target || !source) return false;
     const from = history.state?.catalogFrom;
-    if (source.matches(".book-back,[data-step-move]") && from === target) {
+    if (
+      (source.matches(".book-back,.back,[data-step-move],.read-case") ||
+        here.startsWith("field/") ||
+        here.startsWith("reverse/")) &&
+      from === target
+    ) {
       history.back();
       return true;
     }
@@ -473,6 +486,11 @@ export function createMapUI({
     }
     if (
       !/^(ai|domains)(\/|$)/.test(target) &&
+      !(
+        source.matches(
+          ".read-case,.read-start,.read-jump,.read-practice button",
+        ) && /^(library|field|reverse)\//.test(target)
+      ) &&
       !(target.startsWith("book/") && ["explore", "books"].includes(here))
     )
       return false;
@@ -485,7 +503,9 @@ export function createMapUI({
       return true;
     }
     if (
-      ["ai", "domains", "explore", "books", "book"].includes(here.split("/")[0])
+      ["ai", "domains", "explore", "books", "book", "library"].includes(
+        here.split("/")[0],
+      )
     ) {
       const left = {
         y: scrollY,
@@ -494,7 +514,7 @@ export function createMapUI({
         tier: $("[data-tier][aria-pressed=true]")?.dataset.tier,
         open: Array.from(
           main.querySelectorAll(
-            ".topic-back details,.map-foot details,.map-options details,.chapter-group",
+            ".topic-back details,.map-foot details,.map-options details,.chapter-group,.read-evidence,.read-more,.reader-panel .notes,.search-results .entry",
           ),
           (d) => d.open,
         ),
@@ -524,7 +544,7 @@ export function createMapUI({
       $("#show-back")?.click();
     main
       .querySelectorAll(
-        ".topic-back details,.map-foot details,.map-options details,.chapter-group",
+        ".topic-back details,.map-foot details,.map-options details,.chapter-group,.read-evidence,.read-more,.reader-panel .notes,.search-results .entry",
       )
       .forEach((d, i) => {
         if (i < left.open.length) d.open = left.open[i];
@@ -542,6 +562,7 @@ export function createMapUI({
     } else scrollTo(0, left.y || 0);
   }
   return {
+    backButton,
     gateways,
     recordLinks,
     search,

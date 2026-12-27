@@ -1,18 +1,18 @@
 {
   "name": "Robot Reflex 反射弧",
-  "short_name": "Robot Reflex 反射弧",
+  "short_name": "Robot Reflex",
   "start_url": "./",
   "display": "standalone",
-  "theme_color": "#07865f",
-  "background_color": "#f5f8f6",
+  "theme_color": "#f9f8f1",
+  "background_color": "#f9f8f1",
   "icons": [
     {
-      "src": "192.png?v=4",
+      "src": "192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "512.png?v=4",
+      "src": "512.png",
       "sizes": "512x512",
       "type": "image/png"
     },
@@ -23,6 +23,8 @@
       "purpose": "maskable"
     }
   ],
-  "description": "机器人概念直觉训练器",
-  "lang": "zh-CN"
+  "description": "机器人与 AI 工程概念，查原理、练判断。",
+  "lang": "zh-CN",
+  "id": "./",
+  "scope": "./"
 }

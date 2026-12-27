@@ -1,3 +1,4 @@
+import { caseEvidence } from "./reflex.mjs";
 import { bookSections } from "./books.mjs";
 import { esc, measure } from "./lesson-ui.mjs";
 import {
@@ -138,6 +139,7 @@ export function createRoutes({
           }
           return `<section class="evidence" data-step="${i}"><div class="check-title">${i ? "换个条件" : node.checks ? "先做判断" : "换个例子"}${questions.length > 1 ? `<span>${i + 1} / ${questions.length}</span>` : ""}</div>
          <h2 tabindex="-1">${measure(q.question)}</h2>
+         ${node.id === "S03" && i === 1 ? '<small class="scale-note">本例数值为同一关节的残差绝对值除以同一参考力矩，无量纲。</small>' : ""}
          <div class="route-options">${q.options.map((opt, j) => `<button data-respond="${j}"><span>${"ABC"[j]}</span><span>${measure(opt.label)}</span></button>`).join("")}</div></section>`;
         })
         .join("")}
@@ -180,6 +182,7 @@ export function createRoutes({
    <article class="route-page">
      <div class="route-lead">${diagram(node.id)}<h1>${esc(node.title)}</h1></div>
      <p class="route-intent">${esc(node.scene)}</p>
+     ${node.id === "S03" ? caseEvidence : ""}
      <div class="route-quiz panel"></div>
      <div class="related-heading row"><h2>沿着证据排查</h2><small>${node.stages.length} 条路径</small></div>
      <div class="steps">${node.stages

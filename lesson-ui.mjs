@@ -70,7 +70,7 @@ export function plotFor(w) {
         ? `阴影内的抖动范围为 ${low} 到 ${high} ${unit}。`
         : `标记 1 在第 ${points[0] + 1} 次采样，标记 2 在第 ${points[1] + 1} 次采样。`
       : "");
-  return `<figure class="trace${noise ? " noise" : ""}"><svg viewBox="0 0 340 149" role="img" aria-label="${esc(alt)}">
+  return `<figure class="trace${noise ? " noise" : ""}">${noise ? `<figcaption class="signalhead">关节速率 · ${esc(unit)}<i>抖动区间</i></figcaption>` : ""}<svg viewBox="0 0 340 149" role="img" aria-label="${esc(alt)}">
       <defs><linearGradient id="curve-ink" x1="0" y1="0" x2="0" y2="1"><stop class="ink" stop-opacity=".2"/><stop offset="1" class="ink" stop-opacity="0"/></linearGradient></defs>
       ${grids}
       <path class="baseline" d="M40 124H324"/>

@@ -92,6 +92,7 @@ async function test(browser, engine, width, height, colorScheme) {
     await p.waitForFunction(() => !!navigator.serviceWorker?.controller, null, {
       timeout: live ? 120000 : 15000,
     });
+
     const pkg = await p.evaluate(async () => {
       const { scope } = await navigator.serviceWorker.ready;
       const manifest = await (await fetch("manifest.webmanifest")).json();
@@ -113,6 +114,17 @@ async function test(browser, engine, width, height, colorScheme) {
     for (const asset of ["./", ...assets])
       assert(pkg.files.includes(asset), "not cached " + asset);
     await check();
+    await tap("nav .manual-tab");
+    await p.waitForSelector("#gmo:not([hidden])");
+
+    await tap("#next");
+    await p.waitForSelector("#toppra:not([hidden])");
+    await tap(".app-home");
+    await p.waitForSelector("#submit");
+    await tap("nav .manual-tab");
+    await p.waitForSelector("#toppra:not([hidden])");
+    await tap(".app-home");
+    await p.waitForSelector("#submit");
     await tap("#theme");
     await tap(".hint summary");
     await p.waitForSelector(".hint[open]");
@@ -171,11 +183,16 @@ async function test(browser, engine, width, height, colorScheme) {
     await p.waitForSelector(".bookshelf");
     await check();
     assert.equal(await p.locator(".volume").count(), 13);
+    await tap(".field-guide summary");
+    assert.equal(await p.locator(".field-guide button").count(), 45);
+    await tap('.field-guide button[data-nav="library/leso"]');
+    await p.waitForSelector('[data-reading="leso"] .insight-box');
+    await tap("nav [data-nav=explore]");
     await p.fill(".search input", "TOPPRA");
-    await tap(".search-results [data-id=toppra] > summary");
-    await p.waitForSelector(".purpose-guide");
+    await tap(".search-results .read-jump");
+    await p.waitForSelector('[data-reading="toppra"]');
     await check();
-    await p.fill(".search input", "");
+    await tap("nav [data-nav=explore]");
     await tap('[data-nav="book/collision"]');
     await tap("[data-book-tab=concepts]");
     await tap(".point-row");
@@ -199,9 +216,11 @@ async function test(browser, engine, width, height, colorScheme) {
     await tap("nav [data-nav=explore]");
     await tap("[data-nav=ai]");
     await tap(".featured-topic");
+    if (!(await p.isVisible("#reply"))) await tap(".topic-practice summary");
     await p.fill("#reply", "先明确停止条件。");
     await tap("#show-back");
     await p.reload();
+    if (!(await p.isVisible("#reply"))) await tap(".topic-practice summary");
     await p.waitForSelector("#reply");
     assert.equal(await p.inputValue("#reply"), "先明确停止条件。");
     await check();

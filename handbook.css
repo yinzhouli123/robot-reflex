@@ -1,0 +1,156 @@
+/* Shared by the live readers and the portable edition. */
+:root {
+  --paper:#f9f8f1; --ink:#1a2e49; --body:#303f50; --muted:#566373; --line:#dadbd3; --brand:#1e5193; --trace:#1c57a0; --em:#1e5193; --note:#e7eef5; --orange:#a44720; --accent:#b65725; --logo:#1e5193;
+  --surface:var(--paper); --soft:#edece4; --wash:#edf1f4; --control:var(--ink); --hover:#0c468b;
+  --mark:var(--brand); --guide:#8199b1; --chart-grid:#d3dde4; --tint:#f5e3d3; --honey:#f6e8de;
+  --error:#a44321; --alarm:#fae8e3; --rule:#d6d8d3; --subtle:#f6f4ee; --shadow:none;
+  --font:"PingFang SC","Hiragino Sans GB","Noto Sans SC",system-ui,sans-serif;
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,Georgia,serif;
+  --code:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  font-family:var(--font); color:var(--ink); background:var(--paper); color-scheme:light;
+}
+:root.dark {
+  --paper:#141f2c; --ink:#eef3f6; --body:#d9e3ee; --muted:#a8bacb; --line:#324356;
+  --brand:#96c4ff; --trace:#90c3ff; --em:#a4caff; --note:#1e3249; --orange:#ffb37d; --accent:#f9a464;
+  --surface:var(--paper); --soft:#1f3043; --wash:#1b2d42; --control:var(--ink); --hover:#c5dfff;
+  --mark:var(--brand); --guide:#7188a3; --chart-grid:#314964; --tint:#573724; --honey:#3d2d25;
+  --alarm:#492d22; --error:#ffb37d; --rule:#324356; --subtle:#182536; color-scheme:dark;
+}
+:focus-visible { outline:2px solid var(--em); outline-offset:3px }
+.reading[data-reading] { text-align:left; overflow-wrap:anywhere; font-size:17px }
+.read-name { display:flex; align-items:center; gap:9px; font:500 14px/1.5 var(--font); color:var(--muted); margin:0 0 11px }
+.read-name:before { content:""; width:16px; height:1.5px; background:var(--accent); flex:none }
+.read-name b { font:600 14px/1.5 var(--font); letter-spacing:.045em; color:var(--brand); flex:none }
+.read-name span:before { content:"/"; font:400 13px var(--code); margin-right:9px; color:var(--muted) }
+.reading[data-reading] h1 {
+  font:700 clamp(24px,3.4vw,34px)/1.4 var(--serif); color:var(--ink);
+  margin:0; letter-spacing:-.02em; text-wrap:balance;
+}
+.reading .read-lead { margin:13px 0 0; font:400 18px/1.8 var(--serif); color:var(--body); text-wrap:pretty }
+.reading .quantity,.case-text .quantity { font:500 .9em var(--code); color:var(--em); white-space:nowrap }
+.sketch { margin:20px 0; border-top:1px solid var(--line); padding:18px 0 0; color:var(--em) }
+.sketch svg { display:block; width:100%; max-width:454px; height:auto; margin:auto; overflow:visible; fill:none; stroke-linecap:round; stroke-linejoin:round }
+.sketch figcaption { text-align:center; font:400 13px/1.5 var(--font); color:var(--muted); margin:4px 0 0 }
+.sketch text { fill:var(--body); font:500 13px var(--font) }
+.sketch .num { font:500 12.5px var(--code) }
+.sketch .green,.sketch .solid { fill:var(--em) }
+.sketch .accent { fill:var(--brand) }
+.sketch .muted { fill:var(--muted); font-size:12px }
+.sketch .line,.sketch .point,.sketch .arm { stroke:var(--trace); stroke-width:2 }
+.sketch .axis,.sketch .outline,.sketch .dash { stroke:var(--muted); stroke-width:1.35 }
+.sketch .outline { stroke:var(--ink); stroke-width:1.6 }
+.sketch .axis.light { stroke:var(--line); stroke-width:1 }
+.sketch .dash { stroke-dasharray:3 4; stroke-width:1; opacity:.65 }
+.sketch .thin { stroke-width:1.1 }
+.sketch .point,.sketch .bad-test { fill:var(--paper) }
+.sketch .line.fire,.sketch .bad-test { stroke:var(--accent); stroke-width:2 }
+.sketch .warm { fill:var(--accent); stroke:var(--paper); stroke-width:1.2 }
+.sketch .zone { fill:var(--trace); opacity:.13 }
+.sketch .metal { fill:var(--tint); stroke:var(--accent); stroke-width:1.4 }
+.sketch .hatch { stroke:var(--accent); opacity:.55 }
+.sketch .arm { stroke-width:7.4 }
+.sketch .armCore { stroke:var(--paper); stroke-width:3 }
+.sketch .trace-text { stroke:var(--trace); stroke-width:3; opacity:.65 }
+.insight-box,.limit-line { display:grid; grid-template-columns:21px minmax(0,1fr); align-items:start; gap:10px; color:var(--em) }
+.insight-box { background:var(--note); padding:15px 17px; border-radius:5px }
+.limit-line { color:var(--brand); padding:18px 0 21px }
+.insight-box svg,.limit-line svg { margin-top:3px; display:block }
+.reading .insight-box h2,.reading .limit-line h2 { font:650 17px/1.52 var(--font); letter-spacing:0; color:var(--ink); margin:0 }
+.reading .insight-box p,.reading .limit-line p { font:400 16px/1.65 var(--serif); color:var(--body); margin:3px 0 0; text-wrap:pretty }
+.read-folds { border-top:1px solid var(--line) }
+.read-more,.read-case { border:0; border-bottom:1px solid var(--line) }
+.read-more summary,.read-case,.read-evidence summary {
+  display:flex; align-items:center; justify-content:space-between; gap:8px; text-align:left; margin:0;
+  min-height:51px; padding:11px 0; width:100%; cursor:pointer; list-style:none;
+  font:500 15px/1.55 var(--font); color:var(--body); background:none; border-radius:0; text-decoration:none;
+}
+.read-more summary::-webkit-details-marker,.read-evidence summary::-webkit-details-marker { display:none }
+.read-more summary:after,.read-evidence summary:after,.read-case>span:last-child { content:"＋"; font:500 18px var(--font); color:var(--em); margin-left:auto; flex:none }
+.read-more[open] summary:after,.read-evidence[open] summary:after { content:"−" }
+.read-more summary:hover,.read-case:hover,.read-more[open] summary,.read-evidence summary { color:var(--em) }
+.topic-practice:not([open])>:not(summary) { display:none }
+.read-more:not(.topic-practice) p,.case-text p { font:400 16px/1.78 var(--serif); color:var(--body); margin:0 0 12px }
+.read-more a { color:var(--em); font:500 14px/1.6 var(--font); text-underline-offset:4px; display:block; padding:6px 0 12px }
+.read-case small { font-size:13px; color:var(--em) }
+.read-evidence { border-block:1px solid var(--line); margin:0 0 18px }
+.case-text h2 { font:700 19px/1.5 var(--serif); margin:12px 0 6px; color:var(--ink) }
+.case-text .read-case { border-top:1px solid var(--line); border-bottom:0 }
+@media(max-width:580px) {
+  .read-name,.read-name b { font-size:13px }
+  .read-name { margin-bottom:10px }
+  .reading[data-reading] h1 { font-size:clamp(22px,6.25vw,27px); letter-spacing:-.02em }
+  .reading .read-lead { font-size:16.5px; line-height:1.76; margin-top:11px }
+  .sketch { margin:16px 0 17px; padding-top:14px }
+  .sketch figcaption { font-size:12px; margin-top:2px }
+  .insight-box,.limit-line { gap:8px }
+  .insight-box { padding:13px 12px }
+  .limit-line { padding:15px 0 17px }
+  .reading .insight-box h2,.reading .limit-line h2 { font-size:16px }
+  .reading .insight-box p,.reading .limit-line p { font-size:15.5px; line-height:1.6 }
+  .read-more summary,.read-case { min-height:49px; font-size:14.5px }
+}
+.read-more:not([open])>:not(summary),.read-evidence:not([open])>:not(summary) { display:none }
+@media(max-width:360px) {
+  .read-name,.read-name b { font-size:12px }
+  .reading[data-reading] h1 { font-size:21px }
+  .reading .read-lead { font-size:16px; line-height:1.63 }
+  .sketch { margin:12px 0; padding-top:11px }
+  .sketch text { font-size:14px }
+  .sketch .num,.sketch .muted { font-size:13.5px }
+  .insight-box { padding:11px 10px }
+  .limit-line { padding:13px 0 }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .read-more[open]>:not(summary),.read-evidence[open]>.case-text { animation:open-reading .16s ease-out }
+  @keyframes open-reading { from { opacity:.42 } }
+}
+
+
+.sketch .pen,.sketch .thin,.sketch .paper,.sketch .joint,.sketch .predict,.sketch .bold,.sketch .fine,.sketch .trace-dot {stroke:var(--trace);stroke-width:1.45}
+.sketch .joint {fill:var(--note)}
+.sketch .paper,.sketch .clear,.sketch .trace-dot {fill:var(--paper)}
+.sketch .hub,.sketch .ink {fill:var(--trace)}
+.sketch .fine {stroke-width:.8}
+.sketch .thin {stroke-width:1}
+.sketch .rule {stroke:var(--trace);opacity:.46;stroke-width:.9}
+.sketch .faint {stroke:var(--trace);opacity:.18;stroke-width:.8}
+.sketch .guide {stroke:var(--trace);stroke-width:.85;stroke-dasharray:3 3;opacity:.5}
+.sketch .bold {stroke-width:2}
+.sketch .predict {stroke-width:1.65;stroke-dasharray:4 3}
+.sketch .warmline,.sketch .spike,.sketch .leader {stroke:var(--accent);stroke-width:1.65}
+.sketch .leader {stroke-width:1}
+.sketch .spike {stroke-width:2.1}
+.sketch .hot,.sketch .chip {fill:var(--accent);stroke:var(--paper);stroke-width:1}
+.sketch .attention {fill:var(--accent);opacity:.07}
+.sketch .brass {fill:var(--accent);fill-opacity:.22;stroke:var(--trace);stroke-width:1.3}
+.sketch .chalk {stroke:var(--paper);stroke-width:1.8}
+.sketch .inktext {fill:var(--brand);font:550 12.5px var(--font)}
+.sketch .warmtext {fill:var(--orange);font:550 12px var(--font)}
+.sketch .sub {fill:var(--muted);font:450 11.7px var(--font)}
+.sketch .technical,.sketch .code {fill:var(--brand);font:italic 13px Georgia,serif}
+.sketch .code {fill:var(--muted)}
+.reading .limit-line {color:var(--orange)}
+
+
+/* The same inks are used on the plate, in type, and in the callouts. */
+.sketch .ticks{stroke:var(--trace);opacity:.55;stroke-width:.8}
+.sketch .field{fill:var(--trace);fill-opacity:.075}
+.sketch .gridline{stroke:var(--trace);stroke-width:.65;opacity:.15}
+.sketch .oxide{fill:var(--accent);fill-opacity:.11}
+.sketch .rim{stroke:var(--accent);stroke-width:1.35;fill:var(--paper)}
+.sketch .flat{stroke:var(--trace);stroke-width:1.45;fill:var(--paper)}
+.sketch .cap{fill:var(--brand);font:550 13px var(--font)}
+.sketch .numeral{fill:var(--brand);font:520 12.6px var(--code)}
+.sketch .number-hot{fill:var(--orange);font:550 12.6px var(--code)}
+.sketch .number-note{fill:var(--muted);font:450 11.7px var(--code)}
+.sketch .ghost{stroke:var(--muted);opacity:.78;stroke-width:1.2;stroke-dasharray:3 3}
+.sketch .focus-dot{fill:var(--paper);stroke:var(--accent);stroke-width:1.8}
+.sketch .white-text{fill:var(--paper);font:600 11.5px var(--font)}
+.sketch .steel{fill:var(--note);stroke:var(--trace);stroke-width:1.05}
+.sketch .fine-hot{stroke:var(--accent);stroke-width:1.05}
+.sketch figcaption{line-height:1.55;text-wrap:balance}
+.reading .read-lead{text-wrap:pretty}
+.reading .limit-line{color:var(--orange)}
+.read-more a{text-decoration:underline;text-decoration-thickness:.7px}
+.read-name:before{background:var(--accent)}
+.reading[data-reading] h1{line-break:strict}
