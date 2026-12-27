@@ -18,7 +18,7 @@
 
 | 想做什么 | 从哪里开始 |
 | --- | --- |
-| 先弄懂一个概念 | [手册](https://yinzhouli123.github.io/robot-reflex/handbook.html)可以连读 8 篇图解，记住上次读到的章节。在「探索 → 按场景查概念」里还能按 9 个场景找 45 篇讲解，包含手册里的 8 篇。 |
+| 先弄懂一个概念 | [手册](https://yinzhouli123.github.io/robot-reflex/handbook.html)目录收录 121 篇机器人讲解和 104 篇 AI 辅助工程讲解，其中 8 篇配有图解，可以连续翻页。在「探索 → 按场景查概念」里还能按 9 个场景找 45 篇精选讲解。 |
 | 通勤练几题 | [今日](https://yinzhouli123.github.io/robot-reflex/#today)每天最多 10 题，目标约 3 分钟。选错可查看依据和下一步验证。 |
 | 正在处理具体问题 | [13 本场景词本](https://yinzhouli123.github.io/robot-reflex/#explore)按运动基础、感知与操作、系统工程分组。现场题练判断，知识点做自测，综合题换条件验证理解。相同概念共用记录。 |
 | 把知识点串成系统 | [机器人系统工程](https://yinzhouli123.github.io/robot-reflex/#domains)包括 8 个综合任务、26 条学习路径、20 个模块中的 195 个知识点和 42 道综合题。也可以下载[机器人清单](Robotics-Systems-Engineering-Knowledge-Map.md)。 |

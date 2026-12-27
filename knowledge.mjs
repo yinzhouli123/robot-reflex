@@ -1,9 +1,7 @@
 import { readings } from "./readings.mjs";
 
 // Keep the original self-test and import keys separate from the public reading.
-const aiReadings = new Map(
-  readings.filter((r) => r.domain === "AI 辅助工程").map((r) => [r.id, r]),
-);
+const byId = new Map(readings.map((r) => [r.id, r]));
 export const levels = [
   "未接触",
   "能解释",
@@ -30,14 +28,13 @@ export const keyFor = (plan, item) => plan.id + ":" + item.id;
 export const moduleKey = (plan, module) => plan.id + ":module:" + module.id;
 export function makeMap(meta, groups) {
   if (!meta) return null;
-  const modules = groups
+  const source = groups
     ? groups.flatMap((g) => g.domains.map((m) => ({ ...m, area: g.title })))
-    : meta.id === "ai"
-      ? meta.modules?.map((m) => ({
-          ...m,
-          items: m.items.map((item) => ({ ...item, reading: aiReadings.get(item.id) })),
-        }))
-      : meta.modules;
+    : meta.modules;
+  const modules = source?.map((m) => ({
+    ...m,
+    items: (m.items || []).map((item) => ({ ...item, reading: byId.get(item.id) })),
+  }));
   if (!modules?.length) return null;
   const parts = new Map();
   for (const mod of modules) {

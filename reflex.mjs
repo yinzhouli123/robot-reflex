@@ -45,7 +45,7 @@ for (const c of readings)
     labels.get(c.id),
     ...(aliases.get(c.id) || []),
   ])
-    if (term) index.set(norm(term), c.id);
+    if (term && !index.has(norm(term))) index.set(norm(term), c.id);
 
 const caseTitle = "换了夹爪，没人推也起拖？";
 const related = new Set(
@@ -72,6 +72,10 @@ export function matchReading(query) {
   if (related.has(key)) return "S03";
   return index.get(key);
 }
+export function readingRoute(c) {
+  if (c.domain === "AI 辅助工程") return "ai/" + c.id;
+  return (/^R\d{3}$/.test(c.id) ? "domains/" : "library/") + c.id;
+}
 export function readingLink(id) {
   if (id === "S03")
     return `<button class="read-jump" data-nav="domains/S03">
@@ -79,9 +83,8 @@ export function readingLink(id) {
     <span>先看触发的是速度还是力矩残差，再判断该查哪条记录。</span></button>`;
   const c = concepts.get(id);
   if (!c) return "";
-  const area =
-    c.domain === "AI 辅助工程" ? "ai" : id === "R001" ? "domains" : "library";
-  return `<button class="read-jump${area === "library" ? "" : " map-topic"}" data-nav="${area}/${id}">
+  const route = readingRoute(c);
+  return `<button class="read-jump${route.startsWith("library/") ? "" : " map-topic"}" data-nav="${route}">
     <small>${esc(c.module)} · 概念讲解</small><b>${esc(c.question)}</b><span>${esc(title(c))}</span></button>`;
 }
 function title(c) {
@@ -102,6 +105,13 @@ const marks = {
 const mark = (kind) =>
   `<svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${marks[kind]}</svg>`;
 const sourceLinks = {
+  R184: [["SciPy · 姿态插值", "https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.transform.Slerp.html"]],
+  R085: [["SciPy · 欧拉角与万向锁", "https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.transform.Rotation.as_euler.html"]],
+  R046: [["关节力矩与末端力 · Modern Robotics", "https://modernrobotics.northwestern.edu/nu-gm-book-resource/5-2-statics-of-open-chains/"]],
+  R043: [["减速器和折算惯量 · Modern Robotics", "https://modernrobotics.northwestern.edu/nu-gm-book-resource/8-9-actuation-gearing-and-friction/"]],
+  "interface-claim": [["ros2_control · 接口占用", "https://control.ros.org/rolling/doc/api/classhardware__interface_1_1ResourceManager.html"]],
+  "bind-mount": [["Docker · 绑定挂载", "https://docs.docker.com/engine/storage/bind-mounts/"]],
+  "build-context": [["Docker · 构建上下文", "https://docs.docker.com/build/concepts/context/"]],
   "012": [["MCP · 工具发现与调用", "https://modelcontextprotocol.io/specification/2025-06-18/server/tools"]],
   "045": [["Git · 工作树共享哪些内容", "https://git-scm.com/docs/git-worktree"]],
   "070": [["OWASP · 提示注入与防护", "https://genai.owasp.org/llmrisk/llm01-prompt-injection/"]],

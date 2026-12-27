@@ -609,7 +609,7 @@ import {
   prepareConcepts,
   moduleKey,
 } from "./knowledge.mjs";
-import { explain, matchReading } from "./reflex.mjs";
+import { explain, matchReading, readingLink } from "./reflex.mjs";
 import { readings } from "./readings.mjs";
 import aiMap from "./ai-map.json" with { type: "json" };
 import robotMap from "./robot-map.json" with { type: "json" };
@@ -629,6 +629,27 @@ assert.equal(
   65,
 );
 const items = aiPlan.modules.flatMap((m) => m.items);
+const robotGuides = readings.filter((r) => r.domain === "机器人");
+assertUnique(readings.map((r) => r.id));
+assert.equal(robotGuides.length, 121);
+assert.equal(robotGuides.filter((r) => robotPlan.parts.has(r.id)).length, 53);
+for (const w of words) assert.ok(robotGuides.some((r) => r.id === w.id), w.id);
+for (const r of robotGuides) {
+  const topic = robotPlan.parts.get(r.id);
+  const route = (topic ? "domains/" : "library/") + r.id;
+  if (topic) {
+    assert.equal(topic.item.reading, r);
+    assert.equal(searchMap(robotPlan, r.question)[0].item.id, r.id);
+  }
+  for (const k of ["question", "lead", "point", "explanation", "caution", "limit", "more", "how"])
+    assert.ok(r[k]?.trim(), r.id + " " + k);
+  const html = explain(r.id);
+  assert.ok(html.includes(r.question), r.id);
+  assert.doesNotMatch(html, /待补充|查看背面|本题|参考答案|undefined|TODO/);
+  assert.equal(matchReading(r.term_zh), r.id);
+  assert.ok(readingLink(matchReading(r.question)).includes(`data-nav="${route}"`), r.id);
+}
+console.log("机器人 68 个训练概念与 53 个知识点的讲解和跳转通过");
 const aiGuides = readings.filter((r) => r.domain === aiMap.title);
 assert.equal(aiGuides.length, items.length);
 assert.equal(new Set(aiGuides.map((r) => r.id)).size, items.length);

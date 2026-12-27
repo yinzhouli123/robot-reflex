@@ -19,6 +19,7 @@ export function createMapUI({
   icon,
   go,
   entry,
+  detail,
   word,
   words,
   getBooks,
@@ -319,9 +320,8 @@ export function createMapUI({
     const fromPath = plan === robot ? routes.breadcrumb(item) : "";
     const previous = record.answers[key] || "";
     const own = record.done[key];
-    const from = history.state?.catalogFrom?.split("/")[0];
     const readFirst = plan === ai && !!reading;
-    const openPractice = previous || own || (!readFirst && (from === "ai" || from === "domains"));
+    const openPractice = previous || own;
     const title =
       plan === ai
         ? `${esc(item.term_en)} <small>${esc(item.term_zh)}</small>`
@@ -338,7 +338,7 @@ export function createMapUI({
     </div>`
         : ""
     }
-    ${readFirst && !pilot ? "" : `<div class="topic-actions"><button id="show-back" class="primary" ${pilot && !previous ? "disabled" : ""}>${pilot ? "保存我的回答" : "想好了，查看背面"}${icon(9)}</button></div>`}
+    ${readFirst && !pilot ? "" : `<div class="topic-actions"><button id="show-back" class="primary" ${pilot && !previous ? "disabled" : ""}>${pilot ? "保存我的回答" : reading ? "看判断依据" : "想好了，查看背面"}${icon(9)}</button></div>`}
     <div class="save-state" role="status"></div>
     <section class="topic-back" hidden></section>${reading ? "</details>" : ""}
    ${fromPath ? routes.stepBar(item) : ""}</article>`;
@@ -494,6 +494,7 @@ export function createMapUI({
           ".read-case,.read-start,.read-jump,.read-practice button",
         ) && /^(library|field|reverse)\//.test(target)
       ) &&
+      !(["explore", "books", "library"].includes(here) && source.matches(".entry .practice-links button")) &&
       !(target.startsWith("book/") && ["explore", "books"].includes(here))
     )
       return false;
@@ -520,6 +521,13 @@ export function createMapUI({
             ".topic-back details,.map-foot details,.map-options details,.chapter-group,.read-evidence,.read-more,.reader-panel .notes,.search-results .entry",
           ),
           (d) => d.open,
+        ),
+        entries: Array.from(
+          main.querySelectorAll(".list .entry[open],.search-results .entry[open]"),
+          (el) => ({
+            id: el.dataset.id,
+            folds: Array.from(el.querySelectorAll("details"), (d) => d.open),
+          }),
         ),
         revealed: !!$(".topic-back:not([hidden])"),
         focus: target,
@@ -552,6 +560,17 @@ export function createMapUI({
       .forEach((d, i) => {
         if (i < left.open.length) d.open = left.open[i];
       });
+    // Cards normally render on toggle. Restore their content before pinning scroll.
+    for (const saved of left.entries || []) {
+      const el = Array.from(main.querySelectorAll(".entry")).find(
+        (node) => node.dataset.id === saved.id,
+      );
+      if (!el || !word(saved.id)) continue;
+      if (!el.querySelector(".detail"))
+        el.insertAdjacentHTML("beforeend", detail(word(saved.id)));
+      el.open = true;
+      el.querySelectorAll("details").forEach((d, i) => (d.open = !!saved.folds[i]));
+    }
     const pin = Array.from(main.querySelectorAll("[data-nav]")).find(
       (el) => el.dataset.nav === left.focus && el.getClientRects().length,
     );

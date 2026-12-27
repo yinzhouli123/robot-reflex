@@ -210,8 +210,17 @@ nav .index{justify-content:center;min-width:54px;color:var(--muted)}
 #next{justify-content:flex-end;color:var(--brand);font-weight:550}
 a:hover,button:hover{color:var(--em)}
 details:not([open])>:not(summary){display:none}dialog{width:min(420px,calc(100% - 32px));border:1px solid var(--line);border-radius:8px;color:var(--ink);padding:16px 22px;background:var(--paper);max-height:86dvh}
-dialog .ai-catalog{color:var(--brand);font-weight:600;justify-content:space-between}
-dialog .ai-catalog small{font-size:13px;font-weight:500}
+dialog .ai-catalog,dialog summary{color:var(--brand);font-weight:600;justify-content:space-between}
+dialog small{font-size:13px;font-weight:500}
+dialog summary{display:flex;align-items:center;min-height:48px;border-top:1px solid var(--line);font-size:15px;cursor:pointer;list-style:none}
+dialog summary::-webkit-details-marker{display:none}
+dialog summary small::after{content:" ＋"}
+dialog details[open]>summary small::after{content:" −"}
+dialog details details{margin-left:12px}
+dialog details details summary{color:var(--ink);font-size:14px}
+dialog details details a{margin-left:12px;min-height:44px;font-size:14px;color:var(--body)}
+dialog h2{position:sticky;top:-16px;background:var(--paper);padding-top:10px}
+dialog .illustrated{font-size:13px;color:var(--muted);padding:16px 0 10px;border-top:1px solid var(--line)}
 dialog::backdrop{background:#1717125e}
 dialog h2{margin:0;display:flex;justify-content:space-between;align-items:center;font:700 21px var(--serif);padding-bottom:10px}
 dialog button{width:38px;height:38px;color:var(--em);font:24px var(--font)}
@@ -431,7 +440,39 @@ dialog i{font:13px var(--code);color:var(--muted)}dialog a[aria-current],dialog 
 <nav aria-label="手册翻页"><div class="frame"><a href="#043" class="jump" id="prev"><svg viewBox="0 0 24 24"><path d="M4 12h16M11 5l-7 7 7 7"/></svg><span>上一篇</span></a>
  <button class="index" aria-label="打开手册目录"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg>目录</button>
  <a href="#toppra" class="jump" id="next"><span>下一篇</span><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></div></nav>
-<dialog aria-labelledby="chapters"><h2 id="chapters">概念目录<button aria-label="关闭目录">×</button></h2><a class="ai-catalog" href="./#ai">AI 辅助工程 <small>104 篇讲解 →</small></a><a href="#gmo"><i>01</i>广义动量观测器</a><a href="#toppra"><i>02</i>TOPPRA</a><a href="#hysteresis"><i>03</i>迟滞</a><a href="#continuous-collision"><i>04</i>连续碰撞检测</a><a href="#R001"><i>05</i>自由度与机械约束</a><a href="#003"><i>06</i>上下文窗口</a><a href="#031"><i>07</i>持续目标</a><a href="#043"><i>08</i>测试驱动开发</a></dialog>
+<dialog aria-labelledby="chapters"><h2 id="chapters">概念目录<button aria-label="关闭目录">×</button></h2>
+<details class="robot-catalog" hidden><summary>机器人系统工程 <small></small></summary></details>
+<a class="ai-catalog" href="./#ai">AI 辅助工程 <small>104 篇讲解 →</small></a>
+<div class="illustrated">精选图解</div><a href="#gmo"><i>01</i>广义动量观测器</a><a href="#toppra"><i>02</i>TOPPRA</a><a href="#hysteresis"><i>03</i>迟滞</a><a href="#continuous-collision"><i>04</i>连续碰撞检测</a><a href="#R001"><i>05</i>自由度与机械约束</a><a href="#003"><i>06</i>上下文窗口</a><a href="#031"><i>07</i>持续目标</a><a href="#043"><i>08</i>测试驱动开发</a></dialog>
+<script type="module">
+import { readings } from "./readings.mjs";
+import { readingRoute } from "./reflex.mjs";
+
+const catalog = document.querySelector(".robot-catalog");
+const robotics = readings.filter((c) => c.domain === "机器人");
+const groups = new Map();
+for (const c of robotics) {
+  if (!groups.has(c.module)) groups.set(c.module, []);
+  groups.get(c.module).push(c);
+}
+catalog.querySelector("small").textContent = robotics.length + " 篇讲解";
+for (const [name, group] of groups) {
+  const section = document.createElement("details");
+  const heading = document.createElement("summary");
+  const count = document.createElement("small");
+  count.textContent = group.length + " 篇";
+  heading.append(name, count);
+  section.append(heading);
+  for (const c of group) {
+    const link = document.createElement("a");
+    link.href = "./#" + readingRoute(c);
+    link.textContent = c.short === c.term_zh ? c.term_zh : c.term_zh + " · " + c.short;
+    section.append(link);
+  }
+  catalog.append(section);
+}
+catalog.hidden = false;
+</script>
 <script>
 const $=s=>document.querySelector(s), pages=[...document.querySelectorAll('main article')], size=pages.length-1, picker=$("dialog");
 const shade=dark=>{

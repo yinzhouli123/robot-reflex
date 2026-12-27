@@ -45,7 +45,7 @@ const resources = [
   "words.json",
 ];
 const prefix = "rr-blue:" + self.registration.scope + ":";
-const current = prefix + "7e572126c04f";
+const current = prefix + "0be061050aed";
 self.addEventListener("install", (event) =>
   event.waitUntil(
     (async () => {

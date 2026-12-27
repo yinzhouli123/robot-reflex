@@ -21,6 +21,7 @@
 .read-name { display:flex; align-items:center; gap:9px; font:500 14px/1.5 var(--font); color:var(--muted); margin:0 0 11px }
 .read-name:before { content:""; width:16px; height:1.5px; background:var(--accent); flex:none }
 .read-name b { font:600 14px/1.5 var(--font); letter-spacing:.045em; color:var(--brand); flex:none }
+.read-name span { min-width:0; overflow-wrap:anywhere }
 .read-name span:before { content:"/"; font:400 13px var(--code); margin-right:9px; color:var(--muted) }
 .reading[data-reading] h1 {
   font:700 clamp(24px,3.4vw,34px)/1.4 var(--serif); color:var(--ink);

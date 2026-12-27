@@ -384,8 +384,9 @@ async function daily(b) {
     card("jitter").field.english,
   );
   await page.click("#submit");
-  await page.click("button[data-nav='library/jitter']");
-  await page.waitForSelector(".entry[open] .detail");
+  await page.click(".finish [data-nav=library]");
+  await page.waitForSelector('.entry[data-id="jitter"][open] .principle[open]');
+  assert.equal(await page.inputValue(".search input"), "公交");
   await page.click(".entry[open] .secondary");
   await page.waitForSelector(".challenge");
   assert(
@@ -393,9 +394,18 @@ async function daily(b) {
   );
   await graded(page, "single", true);
   await page.click("#submit");
-  await page.click("button[data-nav='library/jitter']");
-  await page.waitForSelector(".entry[open] .detail");
-  await page.click("main [data-nav=library]");
+  await page.click(".finish [data-nav=library]");
+  await page.waitForSelector('.entry[data-id="jitter"][open] .principle[open]');
+  assert.equal(await page.inputValue(".search input"), "公交");
+  await page.click(".entry[open] .read-jump");
+  await page.waitForSelector('[data-reading="jitter"]');
+  await page.click('.read-practice [data-nav="reverse/jitter"]');
+  await page.waitForSelector(".challenge");
+  await page.click(".round-head .back");
+  await page.waitForSelector('[data-reading="jitter"]');
+  await page.click(".single-head .book-back");
+  await page.waitForSelector('.entry[data-id="jitter"][open] .principle[open]');
+  assert.equal(await page.inputValue(".search input"), "公交");
   await page.click("#add");
   await page.click("#usage-template");
   const usage = JSON.parse(await page.inputValue("textarea"))[0];
@@ -921,9 +931,7 @@ async function catalogAndRecords(b) {
   const aiInput = require("./ai-map.json");
   const pilot = require("./ai-031.json");
   const { readings } = await import("./readings.mjs");
-  const aiText = new Map(
-    readings.filter((r) => r.domain === "AI 辅助工程").map((r) => [r.id, r]),
-  );
+  const guide = new Map(readings.map((r) => [r.id, r]));
   const robotDomains = require("./domains.json").flatMap((g) => g.domains);
   const details = async () =>
     page.evaluate(() =>
@@ -944,7 +952,7 @@ async function catalogAndRecords(b) {
       );
       assert.deepEqual(
         await page.locator(".topic-list .topic-question").allTextContents(),
-        mod.items.map((i) => plan === "ai" ? aiText.get(i.id).question : i.front),
+        mod.items.map((i) => guide.get(i.id)?.question || i.front),
       );
       assert.deepEqual(
         await page
@@ -1516,6 +1524,7 @@ async function course(browser) {
   const id = await page.getAttribute("[data-station]", "data-station");
   await tap("[data-station]");
   await page.waitForSelector(`[data-topic="robot:${id}"]`);
+  if (!(await page.isVisible("#show-back"))) await tap(".topic-practice summary");
   await tap("#show-back");
   await tap("[data-step-move]");
   await page.waitForSelector(".path-position");

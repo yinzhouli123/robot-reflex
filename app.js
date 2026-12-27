@@ -181,6 +181,7 @@ const maps = createMapUI({
   icon,
   go,
   entry,
+  detail,
   word,
   words,
   getBooks: () => books,
@@ -670,9 +671,15 @@ function detail(w, offer = true) {
         ? `<a href="toppra.html" class="reference experiment-link">试一试，滑台走 60 cm 最快几秒？ ↗</a>`
         : "";
   return `<div class="detail">${heading(w)}${quickGuide(w)}${lab}
+  ${offer && !session && page === "library" ? readingLink(w.id) : ""}
   ${links ? `<div class="actions practice-links">${links}</div>` : ""}
   ${offer && w.guide ? `<details class="notes principle"><summary>${w.analogy ? "生活类比与判断依据" : "场景与判断依据"}${icon(14)}</summary>${principles}</details>` : principles}
   ${application(w)}${page === "map" && !session ? maps.wordLink(w) : ""}${extraNotes(w)}${offer ? pauseButton(w) : ""}</div>`;
+}
+function singleReturn(id) {
+  if (fromRecords()) return "records";
+  const from = history.state?.catalogFrom;
+  return ["library", "explore", "books"].includes(from) ? from : `library/${id}`;
 }
 function top(s) {
   const n = s.ids.length,
@@ -693,9 +700,7 @@ function top(s) {
     : currentBook
       ? "book/" + currentBook.id
       : s.mode === "case" || s.mode === "single"
-        ? fromRecords()
-          ? "records"
-          : `library/${s.ids[0]}`
+        ? singleReturn(s.ids[0])
         : s.mode === "branch" || s.mode === "field"
           ? "map"
           : "";
@@ -937,7 +942,7 @@ function finish() {
     : currentBook
       ? `${single ? "" : '<button class="secondary" data-nav="explore">换一本</button>'}<button class="primary" data-nav="book/${currentBook.id}">${!single && progress.todo.length ? "回词本补练" : "返回词本"} ${icon(9)}</button>`
       : single
-        ? `<button data-nav="${fromRecords() ? "records" : `library/${s.ids[0]}`}" class="primary">${fromRecords() ? "返回学习记录" : "返回概念卡"}</button>`
+        ? `<button data-nav="${singleReturn(s.ids[0])}" class="primary">${fromRecords() ? "返回学习记录" : "返回概念卡"}</button>`
         : s.mode === "branch"
           ? `<button data-nav="map" class="primary">换个分支 ${icon(9)}</button>`
           : rev || field
@@ -1095,7 +1100,7 @@ function explore() {
   ${searchBox()}
   <div class="explore-home">
     ${collisionEntry()}
-    <a class="book-guide-link" href="${guideUrl()}">图解手册 <span>8 篇讲解 →</span></a>
+    <a class="book-guide-link" href="${guideUrl()}">概念手册 <span>225 篇讲解 · 含 8 篇图解 →</span></a>
     <details class="field-guide"><summary>按场景查概念 <small>9 个场景 · 45 篇</small></summary>${guideSections()}</details>
     ${maps.gateways()}
     <div class="row shelf-title"><h2>场景词本</h2>
@@ -1286,8 +1291,8 @@ main.addEventListener(
     }
     if (!el.matches("details.entry") || !el.open) return;
     noteView(word(el.dataset.id));
-    if (!el.querySelector(".detail"))
-      el.insertAdjacentHTML("beforeend", detail(word(el.dataset.id)));
+    if (el.querySelector(".detail")) return;
+    el.insertAdjacentHTML("beforeend", detail(word(el.dataset.id)));
     const links = el.querySelector(".practice-links");
     if (
       links &&

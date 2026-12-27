@@ -196,6 +196,8 @@ async function test(browser, engine, width, height, colorScheme) {
     await tap('[data-nav="book/collision"]');
     await tap("[data-book-tab=concepts]");
     await tap(".point-row");
+    await p.waitForSelector("[data-topic]");
+    if (!(await p.isVisible("#show-back"))) await tap(".topic-practice summary");
     await tap("#show-back");
     await tap("#self-check");
     await tap(".map-up .book-back");
@@ -229,6 +231,16 @@ async function test(browser, engine, width, height, colorScheme) {
     const beforeReading = await savedAI();
     await tap("nav .manual-tab");
     await tap("nav .index");
+    await tap(".robot-catalog > summary");
+    assert.equal(await p.locator(".robot-catalog a").count(), 121);
+    await tap('.robot-catalog details:has([href="./#domains/R050"]) summary');
+    await tap('.robot-catalog a[href="./#domains/R050"]');
+    await p.waitForSelector('[data-reading="R050"]');
+    await tap(".reading .read-more summary");
+    assert.match(await p.innerText(".reading"), /14 cm/);
+    await check();
+    await tap("nav .manual-tab");
+    await tap("nav .index");
     await tap("dialog .ai-catalog");
     await p.waitForSelector(".map-home");
     assert.equal(await p.locator(".domain-item").count(), 10);
@@ -244,10 +256,10 @@ async function test(browser, engine, width, height, colorScheme) {
     // Walk every reading on the narrowest local profile and on both live engines.
     if (live || width === 320 || width === 360) {
       const { readings } = await import("./readings.mjs");
-      const ai = readings.filter((r) => r.domain === "AI 辅助工程");
-      assert.equal(ai.length, 104);
-      for (const { id, question, how } of ai) {
-        await p.goto(host.url + "#ai/" + id);
+      assert.equal(readings.length, 225);
+      for (const { id, domain, question, how } of readings) {
+        const area = domain === "AI 辅助工程" ? "ai" : id.startsWith("R") ? "domains" : "library";
+        await p.goto(host.url + "#" + area + "/" + id);
         await p.waitForSelector(`[data-reading="${id}"] .insight-box`);
         const view = await p.locator(".reading").evaluate((el) => {
           el.querySelector("details").open = true;
@@ -262,7 +274,7 @@ async function test(browser, engine, width, height, colorScheme) {
         assert.doesNotMatch(view.body, /待补充|查看背面|undefined/);
         assert.equal(view.overflow, 0, id);
       }
-      console.log(engine, width, "104 篇正文、展开验证和手机宽度通过");
+      console.log(engine, width, "225 篇正文、展开验证和手机宽度通过");
     }
     assert.equal(await savedAI(), beforeReading);
     for (const file of ["lab.html", "toppra.html"]) {
