@@ -22,7 +22,7 @@
 | 通勤练几题 | [今日](https://yinzhouli123.github.io/robot-reflex/#today)每天最多 10 题，目标约 3 分钟。选错可查看依据和下一步验证。 |
 | 正在处理具体问题 | [13 本场景词本](https://yinzhouli123.github.io/robot-reflex/#explore)按运动基础、感知与操作、系统工程分组。现场题练判断，知识点做自测，综合题换条件验证理解。相同概念共用记录。 |
 | 把知识点串成系统 | [机器人系统工程](https://yinzhouli123.github.io/robot-reflex/#domains)包括 8 个综合任务、26 条学习路径、20 个模块中的 195 个知识点和 42 道综合题。也可以下载[机器人清单](Robotics-Systems-Engineering-Knowledge-Map.md)。 |
-| 对照 AI 辅助开发流程 | [AI 辅助工程](https://yinzhouli123.github.io/robot-reflex/#ai)提供 10 个模块的 104 个自测问题。目前仅 [Goal](https://yinzhouli123.github.io/robot-reflex/#ai/031)开放共学回答与背面补充，其他题保留正面和自评。[下载清单](AI-Assisted-Engineering-Knowledge-Map.md)。 |
+| 对照 AI 辅助开发流程 | [AI 辅助工程](https://yinzhouli123.github.io/robot-reflex/#ai)可按 10 个模块查阅 104 篇讲解。先看[大语言模型](https://yinzhouli123.github.io/robot-reflex/#ai/001)怎么帮你读驱动，再看[任务编排](https://yinzhouli123.github.io/robot-reflex/#ai/048)如何避免漏验。自测可选，阅读不改变成绩。[离线阅读版](AI-Assisted-Engineering-Knowledge-Map.md)。 |
 | 复盘掌握情况 | [学习记录](https://yinzhouli123.github.io/robot-reflex/#records)内有[错题本](https://yinzhouli123.github.io/robot-reflex/#wrong)、[学习线](https://yinzhouli123.github.io/robot-reflex/#map)和已移出的概念。学习线按 21 个分支组织，现场判断和反向类比最近一次均答对即可点亮，到期后提示复习。 |
 | 动手验证 | 试试[双连杆可达范围](https://yinzhouli123.github.io/robot-reflex/lab.html)或[沿同一路径安排快慢](https://yinzhouli123.github.io/robot-reflex/toppra.html)。后者用简化的一维速度和加速度约束说明时间分配。 |
 
@@ -42,7 +42,7 @@
 ## 维护数据
 
 - [words.json](words.json) 存训练卡，新增时使用稳定且唯一的 `id`。同一张卡可在多本[场景词本](books.json)中引用。
-- [domains.json](domains.json) 存机器人自测条目。[robot-map.json](robot-map.json) 串联路径、整机任务与综合题。[ai-map.json](ai-map.json) 存 AI 自测清单，[ai-031.json](ai-031.json) 是共学示例。两份清单按领域和编号独立保存自评，自测与日练分开计分。
+- [domains.json](domains.json) 存机器人自测条目。[robot-map.json](robot-map.json) 串联路径、整机任务与综合题。[ai-map.json](ai-map.json) 存 AI 目录和原始自测问题。[readings.mjs](readings.mjs) 按同一编号提供可独立阅读的正文。[ai-031.json](ai-031.json) 是共学示例。两份清单按领域和编号独立保存自评，自测与日练分开计分。
 - 修改清单后运行 `node export-maps.mjs` 同步 Markdown。改动离线资源时，同步更新 `sw.js` 的资源表与缓存版本。
 
 ## 每周加卡

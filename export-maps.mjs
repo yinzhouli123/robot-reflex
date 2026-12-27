@@ -13,10 +13,10 @@ function exportMap(plan) {
   const out = [
     `# ${plan.original}`,
     "",
-    `${plan.title} · ${plan.edition} · ${plan.modules.length} 个模块 · ${plan.parts.size} 个${isAI ? "选题" : "自测任务"}`,
+    `${plan.title} · ${plan.edition} · ${plan.modules.length} 个模块 · ${plan.parts.size} 个${isAI ? "概念" : "自测任务"}`,
     "",
     isAI
-      ? "本清单按原共学目录整理。001–074 沿用原编号，075–104 为新增。每行保留原编号、英文名、中文名和正面问题，答案在共学后补充。调整模块时保留编号，合并或停用时记录旧号、去向和原因。"
+      ? "每一篇都从一个工程问题开始。可以先看简短讲解，再用例子验证。编号沿用原清单，查阅不需要先作答。"
       : "从具体工程问题开始。先复述自己的判断，再看文末的验证办法和关联概念。每项可以关联多张训练卡，一张卡也可以服务于不同任务。R 编号固定，不随分组或优先级变化。",
     "",
     "## 怎么用",
@@ -30,7 +30,7 @@ function exportMap(plan) {
         `| ${m.number || m.id} | ${m.title} | ${m.items.length} | ${m.priority === "P0" ? "优先学" : "按需查"} |`,
     ),
     "",
-    "## 从实际问题选卡",
+    isAI ? "## 从实际问题开始" : "## 从实际问题选卡",
     "",
   ];
 
@@ -79,23 +79,49 @@ function exportMap(plan) {
       `## ${mod.number || mod.id} ${mod.title}`,
       "",
       ...(mod.question ? [mod.question, ""] : []),
-      "| ID | Concept | 中文 | 卡片正面 · 自测 |",
-      "| --- | --- | --- | --- |",
-      ...mod.items.map(
-        (item) =>
-          `| ${item.id} | ${item.term_en} | ${item.term_zh} | ${item.front} |`,
-      ),
     );
+    if (isAI) {
+      for (const item of mod.items) {
+        const r = item.reading;
+        if (!r) throw Error("缺少 AI 讲解 " + item.id);
+        out.push(
+          `### ${item.id} ${item.term_zh} · ${item.display_en || item.term_en}`,
+          "",
+          `**${r.question}**`,
+          "",
+          r.lead,
+          "",
+          `**${r.point}**　${r.explanation}`,
+          "",
+          `**${r.caution}**　${r.limit}`,
+          "",
+          `**${r.more}**　${[r.detail, r.how].filter(Boolean).join("")}`,
+          "",
+          `自测　${item.practice || item.front}`,
+          "",
+        );
+      }
+      out.pop();
+    } else {
+      out.push(
+        "| ID | Concept | 中文 | 卡片正面 · 自测 |",
+        "| --- | --- | --- | --- |",
+        ...mod.items.map(
+          (item) =>
+            `| ${item.id} | ${item.term_en} | ${item.term_zh} | ${item.front} |`,
+        ),
+      );
+    }
   }
   if (isAI) {
     const pilot = plan.parts.get("031").item;
     out.push(
       "",
-      "## 样卡 031 · Goal · 持续目标",
+      "## 延伸练习 · 持续目标",
       "",
       pilot.scenario,
       "",
-      `关联 ${pilot.related.join("、")}。先写自己的判断，再与共学伙伴讨论依据、反例和可验证的证据。背面待补充。模板见 [ai-031.json](ai-031.json)。`,
+      `关联 ${pilot.related.join("、")}。可以用自己的话写下完成条件和暂停条件。个人补充模板见 [ai-031.json](ai-031.json)。`,
     );
   } else {
     out.push(

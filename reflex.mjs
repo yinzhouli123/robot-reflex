@@ -102,6 +102,22 @@ const marks = {
 const mark = (kind) =>
   `<svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${marks[kind]}</svg>`;
 const sourceLinks = {
+  "012": [["MCP · 工具发现与调用", "https://modelcontextprotocol.io/specification/2025-06-18/server/tools"]],
+  "045": [["Git · 工作树共享哪些内容", "https://git-scm.com/docs/git-worktree"]],
+  "070": [["OWASP · 提示注入与防护", "https://genai.owasp.org/llmrisk/llm01-prompt-injection/"]],
+  "081": [["持续交付与持续部署 · Martin Fowler", "https://martinfowler.com/bliki/ContinuousDelivery.html"]],
+  "082": [["持续交付与持续部署 · Martin Fowler", "https://martinfowler.com/bliki/ContinuousDelivery.html"]],
+  "084": [["GitHub Actions · 失败时执行的条件", "https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#failure"]],
+  "085": [["GitLab · 避免重复触发流水线", "https://docs.gitlab.com/ci/jobs/job_rules/#avoid-duplicate-pipelines"]],
+  "087": [
+    ["Clang · AddressSanitizer", "https://clang.llvm.org/docs/AddressSanitizer.html"],
+    ["Clang · ThreadSanitizer", "https://clang.llvm.org/docs/ThreadSanitizer.html"],
+  ],
+  "092": [["Docker · 多阶段构建", "https://docs.docker.com/build/building/multi-stage/"]],
+  "093": [["Docker Compose · 启动顺序与健康检查", "https://docs.docker.com/compose/how-tos/startup-order/"]],
+  "095": [["vcstool · 记录具体提交", "https://github.com/dirk-thomas/vcstool"]],
+  "096": [["Reproducible Builds · 可复现构建的条件", "https://reproducible-builds.org/docs/definition/"]],
+  "100": [["ROS 2 · 运行时与退出后测试", "https://github.com/ros2/launch/blob/rolling/launch_testing/README.md"]],
   leso: [
     [
       "二阶系统的扰动估计 · MathWorks",
@@ -189,7 +205,7 @@ export function explain(id, mode = "app") {
     <div class="limit-line">${mark("caution")}<div><h2>${esc(c.caution)}</h2><p>${measure(c.limit)}</p></div></div>
     <div class="read-folds">
       <details class="read-more"><summary><span>${measure(c.more)}</span></summary>
-        <p>${measure(c.detail)}</p><p>${measure(c.how)}</p>
+        ${c.detail ? `<p>${measure(c.detail)}</p>` : ""}<p>${measure(c.how)}</p>
       </details>
       ${relatedReading(id, mode)}
       ${

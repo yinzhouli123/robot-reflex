@@ -2,8 +2,8 @@
   "id": "ai",
   "title": "AI 辅助工程",
   "original": "AI-Assisted Engineering Knowledge Map",
-  "edition": "v1.0",
-  "intro": "先选一个实际问题，用自己的话回答。背面留待共学后补充。",
+  "edition": "v1.1",
+  "intro": "从工程问题读懂概念，再用例子验证。自测和日常训练分别记录。",
   "paths": [
     {
       "title": "给 AI 一项模糊的本地保存需求",
@@ -232,7 +232,8 @@
           "id": "014",
           "term_en": "Plugins",
           "term_zh": "插件",
-          "front": "给 FAE 分发一套诊断能力需要打包什么？"
+          "front": "给 FAE 分发一套诊断能力需要打包什么？",
+          "practice": "换一台电脑，需要哪些文件才能重现同一份诊断报告？"
         },
         {
           "id": "015",
@@ -305,7 +306,8 @@
           "id": "025",
           "term_en": "Handoff",
           "term_zh": "上下文交接",
-          "front": "怎样让下一窗口保留原有 74 项？"
+          "front": "怎样让下一窗口保留原有 74 项？",
+          "practice": "交接前后都有 74 项，怎样找出被替换的一项？"
         },
         {
           "id": "026",
@@ -379,7 +381,8 @@
           "id": "035",
           "term_en": "Scope Control",
           "term_zh": "范围控制",
-          "front": "第四个仓库出现时谁决定是否扩展？"
+          "front": "第四个仓库出现时谁决定是否扩展？",
+          "practice": "局部修复要动到公共库时，先确认什么？"
         },
         {
           "id": "036",
@@ -397,7 +400,8 @@
           "id": "038",
           "term_en": "Minimal Diff",
           "term_zh": "最小改动",
-          "front": "哪些修改可以移出本次 MR？"
+          "front": "哪些修改可以移出本次 MR？",
+          "practice": "修复保存失败的补丁里，哪些改动可以移出去？"
         },
         {
           "id": "039",
@@ -470,7 +474,8 @@
           "id": "048",
           "term_en": "Orchestration",
           "term_zh": "任务编排",
-          "front": "Orca 审阅退回后由谁重新验收？"
+          "front": "Orca 审阅退回后由谁重新验收？",
+          "practice": "退回的断线重连问题，怎样确认新版本已经复测？"
         },
         {
           "id": "049",
@@ -646,7 +651,8 @@
           "id": "071",
           "term_en": "Least Privilege",
           "term_zh": "最小权限",
-          "front": "FAE 只读诊断需要哪些实际权限？"
+          "front": "FAE 只读诊断需要哪些实际权限？",
+          "practice": "只读诊断要能完成哪些动作，又该禁止哪些动作？"
         },
         {
           "id": "072",
@@ -658,7 +664,9 @@
           "id": "073",
           "term_en": "Knowledge Distillation",
           "term_zh": "经验提炼",
-          "front": "怎样从一次复盘提取可跨项目使用的规则？"
+          "front": "怎样从一次复盘提取可跨项目使用的规则？",
+          "practice": "怎样从一次复盘中提炼出换个项目也能用的检查方法？",
+          "display_en": "Lessons Learned"
         },
         {
           "id": "074",
@@ -707,7 +715,8 @@
           "id": "085",
           "term_en": "GitLab CI",
           "term_zh": "GitLab 流水线",
-          "front": "如何把同一检查接入 MR？"
+          "front": "如何把同一检查接入 MR？",
+          "practice": "怎样让一次合并请求更新只触发预期的检查？"
         },
         {
           "id": "086",
@@ -737,7 +746,8 @@
           "id": "090",
           "term_en": "Deployment",
           "term_zh": "部署验证",
-          "front": "上线后如何确认实际运行的是目标版本？"
+          "front": "上线后如何确认实际运行的是目标版本？",
+          "display_en": "Deployment Verification"
         }
       ]
     },

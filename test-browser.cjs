@@ -920,6 +920,10 @@ async function catalogAndRecords(b) {
   await page.click(".paths summary");
   const aiInput = require("./ai-map.json");
   const pilot = require("./ai-031.json");
+  const { readings } = await import("./readings.mjs");
+  const aiText = new Map(
+    readings.filter((r) => r.domain === "AI 辅助工程").map((r) => [r.id, r]),
+  );
   const robotDomains = require("./domains.json").flatMap((g) => g.domains);
   const details = async () =>
     page.evaluate(() =>
@@ -940,7 +944,7 @@ async function catalogAndRecords(b) {
       );
       assert.deepEqual(
         await page.locator(".topic-list .topic-question").allTextContents(),
-        mod.items.map((i) => i.front),
+        mod.items.map((i) => plan === "ai" ? aiText.get(i.id).question : i.front),
       );
       assert.deepEqual(
         await page
@@ -992,13 +996,13 @@ async function catalogAndRecords(b) {
   const answer = "在测试范围内记录观察到的现象。<仅此设备>";
   await page.fill("#reply", answer);
   await page.click("#show-back");
-  await page.waitForSelector(".pending");
-  assert((await page.innerText(".pending")).includes("待补充"));
+  await page.waitForSelector("#self-level");
+  assert.equal(await page.locator(".pending").count(), 0);
   assert.equal(await page.inputValue("#self-level"), "");
   assert.equal(await page.locator(".topic-link").count(), 3);
   await page.selectOption("#self-level", "0");
   await page.reload();
-  await page.waitForSelector(".pending");
+  await page.waitForSelector("#self-level");
   assert.equal(await page.inputValue("#self-level"), "0");
   assert.equal(await page.inputValue("#reply"), answer);
   assert.equal((await details()).answers["ai:031"], answer);
@@ -1009,10 +1013,11 @@ async function catalogAndRecords(b) {
   await page.click('[data-nav="ai/034"]');
   await page.waitForSelector('[data-topic="ai:034"]');
   assert.equal(await page.locator("#reply").count(), 0);
-  if (!(await page.isVisible("#show-back")))
-    await page.click(".topic-practice summary");
-  await page.click("#show-back");
-  await page.waitForSelector(".pending");
+  await page.waitForSelector('[data-reading="034"] .insight-box');
+  assert(!(await page.isVisible("#show-back")));
+  await page.click(".topic-practice summary");
+  await page.waitForSelector("#self-level");
+  assert.equal(await page.locator(".pending").count(), 0);
   assert.equal(await page.inputValue("#self-level"), "");
   await jump(page, "records");
   assert((await page.innerText(".record-maps")).includes("1 / 104"));

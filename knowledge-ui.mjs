@@ -120,7 +120,7 @@ export function createMapUI({
       .map(
         (plan) => `<button class="plan-jump" data-nav="${plan.route}">
     <span>${icon(plan === ai ? 23 : 13)}${shortName(plan)}</span>${icon(9)}
-    <small>${plan.modules.length} 个模块 · ${plan.parts.size} 项</small></button>`,
+    <small>${plan.modules.length} 个模块 · ${plan.parts.size} ${plan === ai ? "篇讲解" : "项"}</small></button>`,
       )
       .join("")}</div>`;
   }
@@ -130,12 +130,13 @@ export function createMapUI({
   function topicResult(plan, item, displayId = false) {
     const key = keyFor(plan, item);
     const rated = levelFor(record, key);
+    const english = item.display_en || item.term_en;
     const showEn =
       plan === ai &&
-      !item.term_zh.toLowerCase().includes(item.term_en.toLowerCase());
+      !item.term_zh.toLowerCase().includes(english.toLowerCase());
     return `<button class="map-topic" data-code="${esc(item.id)}" data-nav="${mapRoute(plan, item)}">
      <span class="topic-code" aria-hidden="true">${record.done[key] ? icon(8) : ""}</span>
-     <span><b>${esc(item.term_zh)} ${showEn ? `<span lang="en">${esc(item.term_en)}</span>` : ""}</b><span class="topic-question">${esc(item.front)}</span></span>
+     <span><b>${esc(item.term_zh)} ${showEn ? `<span lang="en">${esc(english)}</span>` : ""}</b><span class="topic-question">${esc(item.reading?.question || item.front)}</span></span>
      ${displayId ? `<small>${plan === ai ? "AI" : "机器人"}</small>` : rated !== "未评估" ? `<small class="done-label">${record.ratings[key] === 5 ? "能总结复用" : esc(rated.slice(3))}</small>` : record.done[key] ? `<small class="done-label">已自测</small>` : ""}${icon(9)}</button>`;
   }
   function search(term, featuredId) {
@@ -152,19 +153,19 @@ export function createMapUI({
     );
   }
   function pathPicker(plan) {
-    return `<details class="notes paths"><summary>从实际问题选卡 ${icon(14)}</summary>
+    return `<details class="notes paths"><summary>从实际问题开始 ${icon(14)}</summary>
    ${plan.paths.map((path) => `<section><h3>${esc(path.title)}</h3><div class="related-topics">${path.ids.map((id, i) => `${i === 0 ? "" : path.either?.[1] === id ? "<small>或</small>" : ""}${byId(plan, id)}`).join("")}</div></section>`).join("")}</details>`;
   }
   function appendix(plan) {
     const extras = plan.crosswalk
       ? `<details class="notes crosswalk"><summary>Roadmap 对照 ${icon(14)}</summary>
-    <p>01 为 AI 辅助开发，03 为 CI/CD 与容器。图中的编号与共学模块编号独立。</p>
+    <p>01 为 AI 辅助开发，03 为 CI/CD 与容器。图中的编号与模块编号独立。</p>
     ${plan.crosswalk.map(([title, detail]) => `<p><b>${esc(title)}</b><br>${esc(detail)}</p>`).join("")}</details>`
       : "";
     return `<div class="map-foot">${extras}
    <details class="notes"><summary>资料与离线清单 ${icon(14)}</summary>
    <a class="reference" href="${sheetFile(plan)}" download>下载 Markdown 清单 ↓</a>
-   ${plan === ai ? '<a class="reference" href="ai-031.json" download>下载 031 共学卡格式 ↓</a>' : ""}
+   ${plan === ai ? '<a class="reference" href="ai-031.json" download>下载持续目标自测模板 ↓</a>' : ""}
    ${plan.resources.map((r) => `<div>${reference(r)} ${r.ids ? `<small>${r.ids.join(" · ")}</small>` : ""}</div>`).join("")}
    </details></div>`;
   }
@@ -178,7 +179,7 @@ export function createMapUI({
           levelFor(record, keyFor(plan, item)) !== "未评估",
       );
     const groups = ["未评估", ...levels.map((v, i) => `L${i} ${v}`)];
-    main.innerHTML = `<div class="row map-up">${backButton("records", "学习记录")}<button class="text-link" data-nav="${plan.route}">全部选题 ${icon(9)}</button></div>
+    main.innerHTML = `<div class="row map-up">${backButton("records", "学习记录")}<button class="text-link" data-nav="${plan.route}">全部概念 ${icon(9)}</button></div>
     <div class="row map-heading"><h1>${shortName(plan)}自测</h1><span>已自测 ${countDone(plan, record)} / ${plan.parts.size}</span></div>
     ${plan === robot ? routes.recap() : ""}<p class="map-message">以下按自评等级分组，日练成绩单独记录。</p>
     ${groups
@@ -211,9 +212,9 @@ export function createMapUI({
     main.innerHTML = `<section class="map-home">
     <div class="row map-up">${backButton("explore", "探索")}${hasReviews(plan) ? `<button data-map-count class="text-link" data-nav="${plan.route}/review">已自测 ${countDone(plan, record)} / ${plan.parts.size}${icon(9)}</button>` : `<small data-map-count>已自测 0 / ${plan.parts.size}</small>`}</div>
     <div class="row map-heading"><h1>${esc(plan.title)}</h1><span>${plan.modules.length} 个模块</span></div>
-    <label class="search">${icon(19)}<input type="search" aria-label="搜索清单" placeholder="${plan === ai ? "搜编号、概念或自测问题" : "搜任务、路径、知识点或缩写"}" autocomplete="off"></label>
+    <label class="search">${icon(19)}<input type="search" aria-label="搜索清单" placeholder="${plan === ai ? "搜概念、缩写或问题" : "搜任务、路径、知识点或缩写"}" autocomplete="off"></label>
     ${isRobot ? routes.tabs(selected) : ""}<div class="map-options">
-    ${sample && showModules ? `<button class="featured-topic" data-nav="${mapRoute(plan, sample)}"><span>${plan === ai ? "持续目标 · Goal" : "时间分配 · TOPPRA"}</span><b>${esc(sample.front)}</b>${icon(9)}</button>` : ""}
+    ${sample && showModules ? `<button class="featured-topic" data-nav="${mapRoute(plan, sample)}"><span>${plan === ai ? "持续目标 · Goal" : "时间分配 · TOPPRA"}</span><b>${esc(sample.reading?.question || sample.front)}</b>${icon(9)}</button>` : ""}
     ${showModules ? (isRobot ? "" : pathPicker(plan)) : routes.view(selected)}</div>
     <div class="tier-filters" ${showModules ? "" : "hidden"} role="group" aria-label="按优先级筛选">${["全部", "P0", "P1"].map((p, i) => `<button data-tier="${p}" aria-pressed="${!i}">${i ? statusText(p) : p}</button>`).join("")}</div>
     <div class="domain-groups"></div>
@@ -306,7 +307,7 @@ export function createMapUI({
     $(".module-priority").onchange = (e) => {
       const p = e.target.value;
       if (write("priority", moduleKey(plan, mod), p))
-        $(".map-message").textContent = "已在本机保存优先级，全部选题仍保留。";
+        $(".map-message").textContent = "已在本机保存优先级，全部概念仍保留。";
       else e.target.value = priorityFor(plan, mod, record);
     };
   }
@@ -319,7 +320,8 @@ export function createMapUI({
     const previous = record.answers[key] || "";
     const own = record.done[key];
     const from = history.state?.catalogFrom?.split("/")[0];
-    const openPractice = previous || own || from === "ai" || from === "domains";
+    const readFirst = plan === ai && !!reading;
+    const openPractice = previous || own || (!readFirst && (from === "ai" || from === "domains"));
     const title =
       plan === ai
         ? `${esc(item.term_en)} <small>${esc(item.term_zh)}</small>`
@@ -327,7 +329,7 @@ export function createMapUI({
     main.innerHTML = `<div class="row map-up">${fromPath || backButton(`${plan.route}/${mod.id}`, mod.title)}<small>${statusText(priorityFor(plan, mod, record))}</small></div>
    <article class="topic-panel panel" data-topic="${esc(key)}">
     ${reading ? reading + `<details class="topic-practice read-more" ${openPractice ? "open" : ""}><summary>试着自己判断</summary>` : `<h1>${title}</h1>`}
-    ${item.scenario ? `<p class="topic-scene">${esc(item.scenario)}</p>` : `<p class="self-test">${esc(item.front)}</p>`}
+    ${item.scenario ? `<p class="topic-scene">${esc(item.scenario)}</p>` : `<p class="self-test">${esc(item.practice || item.front)}</p>`}
     ${
       pilot
         ? `<div class="reply-box">
@@ -336,7 +338,7 @@ export function createMapUI({
     </div>`
         : ""
     }
-    <div class="topic-actions"><button id="show-back" class="primary" ${pilot && !previous ? "disabled" : ""}>${pilot ? (previous ? "保存并查看背面" : "写完了，保存回答") : "想好了，查看背面"}${icon(9)}</button></div>
+    ${readFirst && !pilot ? "" : `<div class="topic-actions"><button id="show-back" class="primary" ${pilot && !previous ? "disabled" : ""}>${pilot ? "保存我的回答" : "想好了，查看背面"}${icon(9)}</button></div>`}
     <div class="save-state" role="status"></div>
     <section class="topic-back" hidden></section>${reading ? "</details>" : ""}
    ${fromPath ? routes.stepBar(item) : ""}</article>`;
@@ -374,7 +376,7 @@ export function createMapUI({
            ? renderLines(insight) +
              `<details class="notes evidence-more"><summary>怎么验证，哪里容易误判？ ${icon(14)}</summary>${renderLines(more)}</details>`
            : renderLines(fields)
-         : `<div class="pending"><b>背面待补充</b><p>${pilot ? "共学时再补上你的判断依据、一个反例和可验证的证据。" : "这张卡先保留原问题，答案留待共学后补充。"}</p></div>`
+         : ""
      }
      ${item.id === "R007" ? `<a href="lab.html" class="reference">拖动杯子验证可达范围 ↗</a>` : ""}
      ${item.id === "R018" ? `<a href="toppra.html" class="reference">试试同一条滑轨的两种走法 ↗</a>` : ""}
@@ -382,7 +384,7 @@ export function createMapUI({
      ${item.related?.length ? `<h3>关联问题</h3><div class="related-topics">${item.related.map((id) => byId(plan, id)).join("")}</div>` : ""}
      ${localWords.length ? `<h3 class="related-label">关联概念</h3>${localWords.map((w) => entry(w)).join("")}` : ""}
      ${references.length ? `<details class="notes"><summary>深入阅读 · ${references.length} ${icon(14)}</summary><div class="map-foot">${references.map(reference).join("")}</div></details>` : ""}
-     ${pilot ? `<details class="notes pilot-tools"><summary>继续共学 ${icon(14)}</summary><p>背面内容可从「全部概念」导入。个人回答和自评不会写进示例。</p><a class="reference" href="ai-031.json" download>下载空白示例 ↓</a><button id="erase-answer" class="text-link">清除本条回答</button></details>` : ""}`;
+     ${pilot ? `<details class="notes pilot-tools"><summary>管理本地回答 ${icon(14)}</summary><p>可从「全部概念」导入个人补充。个人回答和自评不会写进示例。</p><a class="reference" href="ai-031.json" download>下载空白示例 ↓</a><button id="erase-answer" class="text-link">清除本条回答</button></details>` : ""}`;
       panel.hidden = false;
       $("#self-check").onchange = (e) => {
         if (!write("done", key, e.target.checked ? date() : undefined))
@@ -399,6 +401,7 @@ export function createMapUI({
           if (write("answers", key, undefined)) itemView(plan, { item, mod });
         };
     };
+    if (readFirst && !pilot) return reveal();
     btn.onclick = () => {
       if (reply) {
         const text = reply.value.trim();

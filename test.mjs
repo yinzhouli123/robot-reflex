@@ -609,6 +609,8 @@ import {
   prepareConcepts,
   moduleKey,
 } from "./knowledge.mjs";
+import { explain, matchReading } from "./reflex.mjs";
+import { readings } from "./readings.mjs";
 import aiMap from "./ai-map.json" with { type: "json" };
 import robotMap from "./robot-map.json" with { type: "json" };
 import pilot from "./ai-031.json" with { type: "json" };
@@ -627,6 +629,23 @@ assert.equal(
   65,
 );
 const items = aiPlan.modules.flatMap((m) => m.items);
+const aiGuides = readings.filter((r) => r.domain === aiMap.title);
+assert.equal(aiGuides.length, items.length);
+assert.equal(new Set(aiGuides.map((r) => r.id)).size, items.length);
+assert.equal(new Set(aiGuides.map((r) => r.question)).size, items.length);
+for (const item of items) {
+  const r = item.reading;
+  assert.equal(r?.term_zh, item.term_zh, item.id);
+  assert.equal(r.module, aiPlan.parts.get(item.id).mod.title);
+  for (const k of ["question", "lead", "point", "explanation", "caution", "limit", "more", "how"])
+    assert.ok(r[k]?.trim(), item.id + " " + k);
+  const html = explain(item.id);
+  assert.ok(html.includes(r.question));
+  assert.doesNotMatch(html, /待补充|查看背面|本题|参考答案|undefined|TODO/);
+  assert.equal(matchReading(item.term_zh), item.id);
+  assert.equal(searchMap(aiPlan, r.question)[0].item.id, item.id);
+}
+console.log("104 篇独立讲解、10 个模块、中文检索和问题检索通过");
 assert.equal(items.filter((x) => x.scenario).length, 1);
 assert.equal(items.filter((x) => x.back != null).length, 0);
 assert.equal(aiPlan.parts.get("079").mod.id, "04");

@@ -224,6 +224,46 @@ async function test(browser, engine, width, height, colorScheme) {
     await p.waitForSelector("#reply");
     assert.equal(await p.inputValue("#reply"), "先明确停止条件。");
     await check();
+    const savedAI = () => p.evaluate(() => localStorage["reflex.knowledge.v1"]);
+    const beforeReading = await savedAI();
+    await tap("nav .manual-tab");
+    await tap("nav .index");
+    await tap("dialog .ai-catalog");
+    await p.waitForSelector(".map-home");
+    assert.equal(await p.locator(".domain-item").count(), 10);
+    await p.fill(".map-home input", "LLM");
+    await tap('[data-nav="ai/001"]');
+    await p.waitForSelector('[data-reading="001"]');
+    await tap(".reading .read-more summary");
+    await check();
+    await tap(".topic-practice summary");
+    await p.waitForSelector("#self-check");
+    assert.equal(await p.locator("#show-back, .pending").count(), 0);
+
+    // Walk every reading on the narrowest local profile and on both live engines.
+    if (live || width === 320 || width === 360) {
+      const { readings } = await import("./readings.mjs");
+      const ai = readings.filter((r) => r.domain === "AI 辅助工程");
+      assert.equal(ai.length, 104);
+      for (const { id, question, how } of ai) {
+        await p.goto(host.url + "#ai/" + id);
+        await p.waitForSelector(`[data-reading="${id}"] .insight-box`);
+        const view = await p.locator(".reading").evaluate((el) => {
+          el.querySelector("details").open = true;
+          return {
+            title: el.querySelector("h1").textContent,
+            body: el.innerText,
+            overflow: document.documentElement.scrollWidth - innerWidth,
+          };
+        });
+        assert.equal(view.title, question, id);
+        assert.ok(view.body.includes(how), id);
+        assert.doesNotMatch(view.body, /待补充|查看背面|undefined/);
+        assert.equal(view.overflow, 0, id);
+      }
+      console.log(engine, width, "104 篇正文、展开验证和手机宽度通过");
+    }
+    assert.equal(await savedAI(), beforeReading);
     for (const file of ["lab.html", "toppra.html"]) {
       await p.goto(host.url + file);
       await tap(file === "lab.html" ? "[data-value=yes]" : ".answers button");
