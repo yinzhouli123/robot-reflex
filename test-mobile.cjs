@@ -220,7 +220,8 @@ async function test(browser, engine, width, height, colorScheme) {
     await p.fill("#reply", "先明确停止条件。");
     await tap("#show-back");
     await p.reload();
-    if (!(await p.isVisible("#reply"))) await tap(".topic-practice summary");
+    // Remote data can finish loading after the document. A saved reply opens
+    // the practice section itself, so an early tap would close it again.
     await p.waitForSelector("#reply");
     assert.equal(await p.inputValue("#reply"), "先明确停止条件。");
     await check();
