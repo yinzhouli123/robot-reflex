@@ -969,6 +969,9 @@ async function catalogAndRecords(b) {
   await page.click(".featured-topic");
   await page.waitForSelector('[data-topic="robot:R018"]');
   assert(!(await page.locator(".topic-back").isVisible()));
+  await page.waitForSelector('[data-reading="R018"] .insight-box');
+  assert.equal(await page.isVisible("#show-back"), false);
+  await page.click(".topic-practice summary");
   await page.click("#show-back");
   await page.waitForSelector(".back-lines");
   assert.equal(await page.locator(".topic-back .entry").count(), 3);

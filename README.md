@@ -18,10 +18,10 @@
 
 | 想做什么 | 从哪里开始 |
 | --- | --- |
-| 先弄懂一个概念 | [手册](https://yinzhouli123.github.io/robot-reflex/handbook.html)目录收录 121 篇机器人讲解和 104 篇 AI 辅助工程讲解，其中 8 篇配有图解，可以连续翻页。在「探索 → 按场景查概念」里还能按 9 个场景找 45 篇精选讲解。 |
+| 先弄懂一个概念 | [手册](https://yinzhouli123.github.io/robot-reflex/handbook.html)目录收录 263 篇机器人讲解（195 个知识点和 68 个训练概念）与 104 篇 AI 辅助工程讲解，其中 8 篇配有图解，可以连续翻页。在「探索 → 按场景查概念」里还能按 9 个场景找 45 篇精选讲解。 |
 | 通勤练几题 | [今日](https://yinzhouli123.github.io/robot-reflex/#today)每天最多 10 题，目标约 3 分钟。选错可查看依据和下一步验证。 |
 | 正在处理具体问题 | [13 本场景词本](https://yinzhouli123.github.io/robot-reflex/#explore)按运动基础、感知与操作、系统工程分组。现场题练判断，知识点做自测，综合题换条件验证理解。相同概念共用记录。 |
-| 把知识点串成系统 | [机器人系统工程](https://yinzhouli123.github.io/robot-reflex/#domains)包括 8 个综合任务、26 条学习路径、20 个模块中的 195 个知识点和 42 道综合题。也可以下载[机器人清单](Robotics-Systems-Engineering-Knowledge-Map.md)。 |
+| 把知识点串成系统 | [机器人系统工程](https://yinzhouli123.github.io/robot-reflex/#domains)包括 8 个综合任务、26 条学习路径、20 个模块中的 195 个知识点和 42 道综合题。每个知识点都可先读讲解、展开算例，再按需自测。也可以下载[含完整讲解的机器人清单](Robotics-Systems-Engineering-Knowledge-Map.md)。 |
 | 对照 AI 辅助开发流程 | [AI 辅助工程](https://yinzhouli123.github.io/robot-reflex/#ai)可按 10 个模块查阅 104 篇讲解。先看[大语言模型](https://yinzhouli123.github.io/robot-reflex/#ai/001)怎么帮你读驱动，再看[任务编排](https://yinzhouli123.github.io/robot-reflex/#ai/048)如何避免漏验。自测可选，阅读不改变成绩。[离线阅读版](AI-Assisted-Engineering-Knowledge-Map.md)。 |
 | 复盘掌握情况 | [学习记录](https://yinzhouli123.github.io/robot-reflex/#records)内有[错题本](https://yinzhouli123.github.io/robot-reflex/#wrong)、[学习线](https://yinzhouli123.github.io/robot-reflex/#map)和已移出的概念。学习线按 21 个分支组织，现场判断和反向类比最近一次均答对即可点亮，到期后提示复习。 |
 | 动手验证 | 试试[双连杆可达范围](https://yinzhouli123.github.io/robot-reflex/lab.html)或[沿同一路径安排快慢](https://yinzhouli123.github.io/robot-reflex/toppra.html)。后者用简化的一维速度和加速度约束说明时间分配。 |

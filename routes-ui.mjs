@@ -307,14 +307,14 @@ export function createRoutes({
     const attempted = data.groups.reduce((n, g) => n + done(g.items), 0);
     return (
       head +
-      `<div class="row book-meta"><h2>按问题自测</h2><span>已自测 ${attempted} / ${data.topics}</span></div>
+      `<div class="row book-meta"><h2>知识点讲解与自测</h2><span>已自测 ${attempted} / ${data.topics}</span></div>
    <div class="book-paths">${data.groups
      .map(
        (
          { path, items },
          i,
        ) => `<details class="chapter-group" ${i ? "" : "open"}><summary><b>${esc(path.title)}</b><small>${done(items)} / ${items.length}</small>${icon(14)}</summary>
-       ${items.map((item) => `<button class="point-row" data-nav="domains/${item.id}/${path.id}"><span class="point-flag ${record.done["robot:" + item.id] ? "checked" : ""}">${record.done["robot:" + item.id] ? icon(8) : ""}</span><span><b>${esc(item.term_zh)}</b><small>${esc(item.front)}</small></span>${icon(9)}</button>`).join("")}
+       ${items.map((item) => `<button class="point-row" data-nav="domains/${item.id}/${path.id}"><span class="point-flag ${record.done["robot:" + item.id] ? "checked" : ""}">${record.done["robot:" + item.id] ? icon(8) : ""}</span><span><b>${esc(item.term_zh)}</b><small>${esc(item.reading?.question || item.front)}</small></span>${icon(9)}</button>`).join("")}
        <button class="text-link" data-nav="domains/${path.id}">查看完整路径 ${icon(9)}</button>
    </details>`,
      )

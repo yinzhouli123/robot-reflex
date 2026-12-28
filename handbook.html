@@ -220,6 +220,8 @@ dialog details details{margin-left:12px}
 dialog details details summary{color:var(--ink);font-size:14px}
 dialog details details a{margin-left:12px;min-height:44px;font-size:14px;color:var(--body)}
 dialog h2{position:sticky;top:-16px;background:var(--paper);padding-top:10px}
+dialog .named-reading{flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:9px 0}
+dialog .named-reading small{color:var(--muted);line-height:1.45}
 dialog .illustrated{font-size:13px;color:var(--muted);padding:16px 0 10px;border-top:1px solid var(--line)}
 dialog::backdrop{background:#1717125e}
 dialog h2{margin:0;display:flex;justify-content:space-between;align-items:center;font:700 21px var(--serif);padding-bottom:10px}
@@ -451,7 +453,10 @@ import { readingRoute } from "./reflex.mjs";
 const catalog = document.querySelector(".robot-catalog");
 const robotics = readings.filter((c) => c.domain === "机器人");
 const groups = new Map();
+const names = new Set(), repeated = new Set();
 for (const c of robotics) {
+  if (names.has(c.term_zh)) repeated.add(c.term_zh);
+  names.add(c.term_zh);
   if (!groups.has(c.module)) groups.set(c.module, []);
   groups.get(c.module).push(c);
 }
@@ -467,6 +472,12 @@ for (const [name, group] of groups) {
     const link = document.createElement("a");
     link.href = "./#" + readingRoute(c);
     link.textContent = c.short === c.term_zh ? c.term_zh : c.term_zh + " · " + c.short;
+    if (repeated.has(c.term_zh)) {
+      const question = document.createElement("small");
+      question.textContent = c.question;
+      link.className = "named-reading";
+      link.append(question);
+    }
     section.append(link);
   }
   catalog.append(section);

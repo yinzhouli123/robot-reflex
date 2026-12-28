@@ -232,7 +232,15 @@ async function test(browser, engine, width, height, colorScheme) {
     await tap("nav .manual-tab");
     await tap("nav .index");
     await tap(".robot-catalog > summary");
-    assert.equal(await p.locator(".robot-catalog a").count(), 121);
+    const robotLinks = await p.locator(".robot-catalog a").evaluateAll((els) =>
+      els.map((el) => el.hash),
+    );
+    const { readings } = await import("./readings.mjs");
+    const { readingRoute } = await import("./reflex.mjs");
+    const expected = readings.filter((r) => r.domain === "机器人");
+    assert.equal(robotLinks.length, 263);
+    assert.deepEqual(robotLinks.sort(), expected.map((r) => "#" + readingRoute(r)).sort());
+    assert.equal(await p.locator(".robot-catalog .named-reading small").count(), 4);
     await tap('.robot-catalog details:has([href="./#domains/R050"]) summary');
     await tap('.robot-catalog a[href="./#domains/R050"]');
     await p.waitForSelector('[data-reading="R050"]');
@@ -255,8 +263,7 @@ async function test(browser, engine, width, height, colorScheme) {
 
     // Walk every reading on the narrowest local profile and on both live engines.
     if (live || width === 320 || width === 360) {
-      const { readings } = await import("./readings.mjs");
-      assert.equal(readings.length, 225);
+      assert.equal(readings.length, 367);
       for (const { id, domain, question, how } of readings) {
         const area = domain === "AI 辅助工程" ? "ai" : id.startsWith("R") ? "domains" : "library";
         await p.goto(host.url + "#" + area + "/" + id);
@@ -274,7 +281,7 @@ async function test(browser, engine, width, height, colorScheme) {
         assert.doesNotMatch(view.body, /待补充|查看背面|undefined/);
         assert.equal(view.overflow, 0, id);
       }
-      console.log(engine, width, "225 篇正文、展开验证和手机宽度通过");
+      console.log(engine, width, "367 篇正文、展开验证和手机宽度通过");
     }
     assert.equal(await savedAI(), beforeReading);
     for (const file of ["lab.html", "toppra.html"]) {
@@ -287,6 +294,8 @@ async function test(browser, engine, width, height, colorScheme) {
     await tap("#return-app");
     await p.waitForSelector(".bookshelf");
     await p.goto(host.url + "#domains/R018");
+    await p.waitForSelector('[data-reading="R018"]');
+    await tap(".topic-practice summary");
     await tap("#show-back");
     await tap('a[href="toppra.html"]');
     await tap("#return-app");

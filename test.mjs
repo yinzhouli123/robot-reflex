@@ -631,8 +631,14 @@ assert.equal(
 const items = aiPlan.modules.flatMap((m) => m.items);
 const robotGuides = readings.filter((r) => r.domain === "机器人");
 assertUnique(readings.map((r) => r.id));
-assert.equal(robotGuides.length, 121);
-assert.equal(robotGuides.filter((r) => robotPlan.parts.has(r.id)).length, 53);
+assert.equal(robotGuides.length, words.length + robotPlan.parts.size);
+assertUnique(readings.map((r) => r.question));
+for (const { item, mod } of robotPlan.parts.values()) {
+  assert.equal(item.reading?.term_zh, item.term_zh, item.id);
+  assert.equal(item.reading.term_en, item.term_en, item.id);
+  assert.equal(item.reading.module, mod.title, item.id);
+  assert.notEqual(item.reading.question, item.front, item.id);
+}
 for (const w of words) assert.ok(robotGuides.some((r) => r.id === w.id), w.id);
 for (const r of robotGuides) {
   const topic = robotPlan.parts.get(r.id);
@@ -646,10 +652,15 @@ for (const r of robotGuides) {
   const html = explain(r.id);
   assert.ok(html.includes(r.question), r.id);
   assert.doesNotMatch(html, /待补充|查看背面|本题|参考答案|undefined|TODO/);
-  assert.equal(matchReading(r.term_zh), r.id);
+  // A training card and a map chapter can share a name. Preserve both routes.
+  const direct = matchReading(r.term_zh);
+  assert.equal(direct, robotGuides.find((x) => x.term_zh === r.term_zh).id);
+  if (direct !== r.id) {
+    assert.ok(searchMap(robotPlan, r.term_zh).some(({ item }) => item.id === r.id));
+  }
   assert.ok(readingLink(matchReading(r.question)).includes(`data-nav="${route}"`), r.id);
 }
-console.log("机器人 68 个训练概念与 53 个知识点的讲解和跳转通过");
+console.log("机器人 68 个训练概念与 195 个知识点的讲解和跳转通过");
 const aiGuides = readings.filter((r) => r.domain === aiMap.title);
 assert.equal(aiGuides.length, items.length);
 assert.equal(new Set(aiGuides.map((r) => r.id)).size, items.length);

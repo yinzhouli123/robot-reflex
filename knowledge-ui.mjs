@@ -121,7 +121,7 @@ export function createMapUI({
       .map(
         (plan) => `<button class="plan-jump" data-nav="${plan.route}">
     <span>${icon(plan === ai ? 23 : 13)}${shortName(plan)}</span>${icon(9)}
-    <small>${plan.modules.length} 个模块 · ${plan.parts.size} ${plan === ai ? "篇讲解" : "项"}</small></button>`,
+    <small>${plan.modules.length} 个模块 · ${plan.parts.size} 篇讲解</small></button>`,
       )
       .join("")}</div>`;
   }

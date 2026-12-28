@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { makeMap } from "./knowledge.mjs";
+import { readingSources } from "./reflex.mjs";
 
 const read = (file) =>
   JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8"));
@@ -13,11 +14,11 @@ function exportMap(plan) {
   const out = [
     `# ${plan.original}`,
     "",
-    `${plan.title} · ${plan.edition} · ${plan.modules.length} 个模块 · ${plan.parts.size} 个${isAI ? "概念" : "自测任务"}`,
+    `${plan.title} · ${plan.edition} · ${plan.modules.length} 个模块 · ${plan.parts.size} 个${isAI ? "概念" : "知识点"}`,
     "",
     isAI
       ? "每一篇都从一个工程问题开始。可以先看简短讲解，再用例子验证。编号沿用原清单，查阅不需要先作答。"
-      : "从具体工程问题开始。先复述自己的判断，再看文末的验证办法和关联概念。每项可以关联多张训练卡，一张卡也可以服务于不同任务。R 编号固定，不随分组或优先级变化。",
+      : "每个知识点都从一个工程问题出发，说明原理、适用边界和验证方法。可以先读讲解，再用原题自测。R 编号固定，不随分组或优先级变化。",
     "",
     "## 怎么用",
     "",
@@ -30,7 +31,7 @@ function exportMap(plan) {
         `| ${m.number || m.id} | ${m.title} | ${m.items.length} | ${m.priority === "P0" ? "优先学" : "按需查"} |`,
     ),
     "",
-    isAI ? "## 从实际问题开始" : "## 从实际问题选卡",
+    isAI ? "## 从实际问题开始" : "## 从实际问题开始",
     "",
   ];
 
@@ -126,14 +127,28 @@ function exportMap(plan) {
   } else {
     out.push(
       "",
-      "## 验证办法与关联概念",
+      "## 概念讲解与自测",
       "",
       "下列场景为学习用构造算例，适合纸面推演或仿真。",
     );
     for (const { item } of plan.parts.values()) {
+      const r = item.reading;
+      if (!r) throw Error("缺少机器人讲解 " + item.id);
       out.push(
         "",
-        `### ${item.id} ${item.term_zh}`,
+        `### ${item.id} ${item.term_zh} · ${item.term_en}`,
+        "",
+        `**${r.question}**`,
+        "",
+        r.lead,
+        "",
+        `**${r.point}**　${r.explanation}`,
+        "",
+        `**${r.caution}**　${r.limit}`,
+        "",
+        `**${r.more}**　${[r.detail, r.how].filter(Boolean).join("")}`,
+        "",
+        `**自测**　${item.front}`,
         "",
         `**参考判断**　${item.back.judgment}`,
         "",
@@ -144,6 +159,7 @@ function exportMap(plan) {
         `- 容易忽略　${item.back.pitfall}`,
         `- 深入方向　${item.back.deeper}`,
         `- 关联问题　${item.related.map((id) => id + " " + plan.parts.get(id).item.term_zh).join("、")}`,
+        ...readingSources(item.id).map(([label, url]) => `- 延伸阅读　[${label}](${url})`),
         ...plan.resources
           .filter((r) => r.ids?.includes(item.id))
           .map((r) => `- 参考　[${r.title}](${r.url})`),

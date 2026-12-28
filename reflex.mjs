@@ -184,6 +184,60 @@ const sourceLinks = {
     ["输入与约束 · TOPPRA 代码", "https://github.com/hungpham2511/toppra"],
   ],
 };
+// Reuse a primary source when several chapters approach it from different angles.
+for (const [ids, title, url] of [
+  [["R018","R176"], "TOPPRA · 可达性分析与路径时间分配", "https://arxiv.org/abs/1707.07239"],
+  [["R024","R139"], "DexPilot · 手部重定向与遥操作", "https://arxiv.org/abs/1910.03135"],
+  [["R026","R148"], "ACT · 动作分块与时间集成", "https://arxiv.org/abs/2304.13705"],
+  [["R029","R070"], "ros2_control · 控制器管理", "https://control.ros.org/rolling/doc/ros2_control/controller_manager/doc/userdoc.html"],
+  [["R031","R189"], "ROS 2 · 回调组并发示例", "https://github.com/ros2/examples/tree/rolling/rclcpp/executors/cbg_executor"],
+  [["R038"], "Docker · 绑定挂载会遮住已有文件", "https://docs.docker.com/engine/storage/bind-mounts/"],
+  [["R039","R079"], "GitHub Actions · 保存与校验构建产物", "https://docs.github.com/en/actions/how-tos/writing-workflows/choosing-what-your-workflow-does/storing-and-sharing-data-from-a-workflow"],
+  [["R056"], "OMPL · 路径简化与有效性检查", "https://ompl.kavrakilab.org/classompl_1_1geometric_1_1PathSimplifier.html"],
+  [["R058"], "MathWorks · 积分抗饱和", "https://www.mathworks.com/help/simulink/slref/anti-windup-control-using-a-pid-controller.html"],
+  [["R065","R149"], "Diffusion Policy · 多解动作生成示例", "https://diffusion-policy.cs.columbia.edu/"],
+  [["R066"], "DAgger · 在策略访问的状态上收集示范", "https://proceedings.mlr.press/v15/ross11a.html"],
+  [["R067","R192"], "ROS 2 设计文档 · 时间和时钟", "https://design.ros2.org/articles/clock_and_time.html"],
+  [["R068"], "Linux · 支持优先级继承的互斥锁", "https://docs.kernel.org/locking/rt-mutex.html"],
+  [["R071"], "DDS · 可靠性请求与提供", "https://fast-dds.docs.eprosima.com/en/latest/fastdds/dds_layer/core/policy/standardQosPolicies.html"],
+  [["R073","R186"], "OSHA · 机器人系统与安全", "https://www.osha.gov/otm/section-4-safety-hazards/chapter-4"],
+  [["R076"], "ASQ · 失效模式与影响分析", "https://asq.org/quality-resources/fmea"],
+  [["R100","R102"], "Modern Robotics · 接触与力闭合", "https://modernrobotics.northwestern.edu/nu-gm-book-resource/12-2-3-force-closure/"],
+  [["R111"], "REP 105 · 移动机器人坐标系", "https://github.com/ros-infrastructure/rep/blob/master/rep-0105.rst"],
+  [["R117"], "纯追踪的前视距离与曲率调节", "https://arxiv.org/abs/2305.20026"],
+  [["R119","R120","R121","R122"], "MIT · 双足行走与平衡", "https://underactuated.mit.edu/humanoids.html"],
+  [["R123","R126"], "MIT · 行走动力学", "https://underactuated.mit.edu/simple_legs.html"],
+  [["R125"], "MIT · 接触动力学与控制", "https://underactuated.mit.edu/contact.html"],
+  [["R130"], "OSQP · 二次规划", "https://osqp.org/docs/"],
+  [["R131","R134"], "MIT · 轨迹优化与直接配点", "https://underactuated.mit.edu/trajopt.html"],
+  [["R132"], "MIT · 线性二次调节", "https://underactuated.mit.edu/lqr.html"],
+  [["R133","R135"], "OSQP · 模型预测控制示例", "https://osqp.org/docs/examples/mpc.html"],
+  [["R146","R147"], "RT-1 · 机器人动作表示", "https://arxiv.org/abs/2212.06817"],
+  [["R149"], "Diffusion Policy · 扩散策略", "https://arxiv.org/abs/2303.04137"],
+  [["R150","R151"], "π₀ · 流匹配与跨本体训练", "https://arxiv.org/abs/2410.24164"],
+  [["R152"], "实时动作分块与异步执行", "https://arxiv.org/abs/2506.07339"],
+  [["R154","R156","R159"], "OpenAI Spinning Up · 强化学习核心概念", "https://spinningup.openai.com/en/latest/spinningup/rl_intro.html"],
+  [["R157"], "Gymnasium · 终止与时间截断", "https://gymnasium.farama.org/tutorials/gymnasium_basics/handling_time_limits/"],
+  [["R158"], "OpenAI Spinning Up · PPO", "https://spinningup.openai.com/en/latest/algorithms/ppo.html"],
+  [["R159"], "OpenAI Spinning Up · SAC 与经验回放", "https://spinningup.openai.com/en/latest/algorithms/sac.html"],
+  [["R160"], "域随机化与视觉迁移", "https://arxiv.org/abs/1703.06907"],
+  [["R161"], "Learning by Cheating · 特权信息与策略迁移", "https://arxiv.org/abs/1912.12294"],
+  [["R166"], "MathWorks · 扩张状态观测器", "https://www.mathworks.com/help/slcontrol/ug/extendedstateobserver.html"],
+  [["R170"], "Modern Robotics · 混合力位控制", "https://modernrobotics.northwestern.edu/nu-gm-book-resource/11-6-hybrid-motion-force-control/"],
+  [["R178","R179"], "Ruckig · 在线轨迹与加加速度限制", "https://github.com/pantor/ruckig"],
+  [["R186"], "Schneider Electric · STO 与惯性滑行", "https://product-help.schneider-electric.com/Machine%20Expert/V1.1/en/ILM62HW.pdf#page=49"],
+  [["R190"], "ros2_control · 控制器串联", "https://control.ros.org/rolling/doc/ros2_control/controller_manager/doc/controller_chaining.html"],
+  [["R191"], "ROS 2 · 借用消息的生命周期", "https://design.ros2.org/articles/zero_copy.html"],
+  [["R193"], "Synapticon · 状态字与控制字", "https://doc.synapticon.com/circulo_safe_motion/system_integration/status_and_controlword.html"],
+  [["R194"], "Synapticon · 周期同步位置模式", "https://doc.synapticon.com/circulo_safe_motion/sw5.6/motion_control/operation_modes/cyclic_modes/csp.html"],
+  [["R194"], "Synapticon · 周期同步转矩模式", "https://doc.synapticon.com/circulo/sw5.4/motion_control/operation_modes/cyclic_modes/cst.html"],
+  [["R195"], "MoveIt · URDF 与 SRDF", "https://moveit.picknik.ai/main/doc/examples/urdf_srdf/urdf_srdf_tutorial.html"],
+]) {
+  for (const id of ids) (sourceLinks[id] ??= []).push([title, url]);
+}
+sourceLinks.R165 = sourceLinks.gmo;
+export const readingSources = (id) => sourceLinks[id] || [];
+
 const supplemental = {
   gmo: ["换了夹爪，没人推也起拖？", "domains/S03"],
   toppra: ["试一试，滑台走 60 cm 最快几秒？", "toppra.html"],
@@ -203,7 +257,7 @@ function relatedReading(id, mode) {
 export function explain(id, mode = "app") {
   const c = concepts.get(id);
   if (!c) return "";
-  const sources = sourceLinks[id] || [];
+  const sources = readingSources(id);
   return `<section class="reading" data-reading="${esc(id)}">
     <div class="read-name"><b>${esc(c.short)}</b><span>${esc(c.name)}</span></div>
     <h1>${esc(c.question)}</h1>

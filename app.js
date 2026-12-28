@@ -6,6 +6,7 @@ import {
   bandsClue,
 } from "./reflex.mjs";
 import { makeMap } from "./knowledge.mjs";
+import { readings } from "./readings.mjs";
 import { createMapUI } from "./knowledge-ui.mjs";
 import {
   hysteresis,
@@ -1100,7 +1101,7 @@ function explore() {
   ${searchBox()}
   <div class="explore-home">
     ${collisionEntry()}
-    <a class="book-guide-link" href="${guideUrl()}">概念手册 <span>225 篇讲解 · 含 8 篇图解 →</span></a>
+    <a class="book-guide-link" href="${guideUrl()}">概念手册 <span>${readings.length} 篇讲解 · 含 8 篇图解 →</span></a>
     <details class="field-guide"><summary>按场景查概念 <small>9 个场景 · 45 篇</small></summary>${guideSections()}</details>
     ${maps.gateways()}
     <div class="row shelf-title"><h2>场景词本</h2>
