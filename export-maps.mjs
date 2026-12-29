@@ -24,6 +24,16 @@ function exportMap(plan) {
     "",
     "可先学当前项目用得到的模块，其余按需查阅。勾选一项表示做过自测。编号用于跨版本对照。",
     "",
+    ...(!isAI
+      ? [
+          "### 按方向查找",
+          "",
+          ...[...new Set(plan.modules.map((m) => m.area))].map((area) =>
+            `- **${area}**　${plan.modules.filter((m) => m.area === area).map((m) => m.title).join("、")}`,
+          ),
+          "",
+        ]
+      : []),
     "| 模块 | 主题 | 数量 | 初始优先级 |",
     "| --- | --- | ---: | --- |",
     ...plan.modules.map(

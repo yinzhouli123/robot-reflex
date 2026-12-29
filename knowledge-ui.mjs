@@ -39,6 +39,7 @@ export function createMapUI({
       dest === "domains/routes" ||
       dest === "domains/topics" ||
       dest === "explore" ||
+      dest === "books" ||
       dest.includes("/") ||
       dest === "ai";
     const known =
@@ -47,29 +48,18 @@ export function createMapUI({
         prev,
       );
     if (known && inCourse && prev !== dest) {
-      const title = prev.startsWith("library/")
-        ? "返回概念"
-        : prev.startsWith("book/")
-          ? "返回词本"
-          : prev === "map"
-            ? "返回学习线"
-            : prev === "explore" || prev === "books"
-              ? "返回探索"
-              : prev === "records"
-                ? "学习记录"
-                : prev === "domains"
-                  ? "综合任务"
-                  : prev === "domains/topics"
-                    ? "知识点"
-                    : prev === "domains/routes"
-                      ? "学习路径"
-                      : prev.startsWith("domains/L")
-                        ? "返回路径"
-                        : prev.startsWith("domains/S")
-                          ? "返回任务"
-                          : prev === "ai"
-                            ? "AI 辅助工程"
-                            : "返回上页";
+      const names = {
+        map: "返回学习线", books: "全部场景", explore: "返回探索",
+        records: "学习记录", domains: "知识分类", "domains/topics": "知识分类",
+        "domains/tasks": "综合任务", "domains/routes": "学习路径",
+        ai: "AI 辅助工程", library: "返回训练概念",
+      };
+      const title = names[prev] || (
+        prev.startsWith("library/") ? "返回概念" :
+        prev.startsWith("book/") ? "返回词本" :
+        prev.startsWith("domains/L") ? "返回路径" :
+        prev.startsWith("domains/S") ? "返回任务" : "返回上页"
+      );
       return `<button data-nav="${prev}" class="book-back">${icon(17)}${title}</button>`;
     }
     return `<button data-nav="${dest}" class="book-back">${icon(17)}${esc(txt)}</button>`;
@@ -121,7 +111,7 @@ export function createMapUI({
       .map(
         (plan) => `<button class="plan-jump" data-nav="${plan.route}">
     <span>${icon(plan === ai ? 23 : 13)}${shortName(plan)}</span>${icon(9)}
-    <small>${plan.modules.length} 个模块 · ${plan.parts.size} 篇讲解</small></button>`,
+    <small>${plan === robot ? "从机械结构到具身智能" : "从理解模型到交付代码"}</small></button>`,
       )
       .join("")}</div>`;
   }
@@ -196,40 +186,52 @@ export function createMapUI({
       .join("")}
     ${checked.length ? "" : `<p class="no-result">暂时没有单项自评。</p>`}`;
   }
+  // Search temporarily replaces the module list. Keep its disclosures with
+  // the history entry even when there are no category nodes to inspect.
+  let openAreas = new Set();
+  function captureAreas() {
+    for (const el of main.querySelectorAll(".robot-area")) {
+      if (el.open) openAreas.add(el.dataset.area);
+      else openAreas.delete(el.dataset.area);
+    }
+    return [...openAreas];
+  }
   function index(plan, mode) {
     const isRobot = plan === robot && !!robot.projects;
-    const showModules = !isRobot || mode === "topics";
-    const selected =
-      mode === "routes"
-        ? "domains/routes"
-        : mode === "topics"
-          ? "domains/topics"
-          : "domains";
-    const focus = plan === ai ? "031" : "R018";
-    const sample = plan.parts.get(focus)?.item;
+    // #domains/topics remains a valid bookmark for the category view.
+    const showModules = !isRobot || !["routes", "tasks"].includes(mode);
+    const selected = showModules ? "domains" : "domains/" + mode;
+    const sample = plan === ai && plan.parts.get("031")?.item;
+    const categories = history.state?.catalogView || history.state?.categories;
+    openAreas = new Set(categories?.areas);
     const unlocked = plan.modules.flatMap((m) => m.ids || []);
     const missing =
       plan === robot ? words.filter((w) => !unlocked.includes(w.id)) : [];
     main.innerHTML = `<section class="map-home">
     <div class="row map-up">${backButton("explore", "探索")}${hasReviews(plan) ? `<button data-map-count class="text-link" data-nav="${plan.route}/review">已自测 ${countDone(plan, record)} / ${plan.parts.size}${icon(9)}</button>` : `<small data-map-count>已自测 0 / ${plan.parts.size}</small>`}</div>
-    <div class="row map-heading"><h1>${esc(plan.title)}</h1><span>${plan.modules.length} 个模块</span></div>
+    <div class="row map-heading"><h1>${esc(plan.title)}</h1>
+    ${isRobot && showModules ? `<select class="area-filter" aria-label="按模块优先级筛选">
+      <option value="全部">全部模块</option><option value="P0">优先学</option><option value="P1">按需查</option>
+    </select>` : ""}</div>
     <label class="search">${icon(19)}<input type="search" aria-label="搜索清单" placeholder="${plan === ai ? "搜概念、缩写或问题" : "搜任务、路径、知识点或缩写"}" autocomplete="off"></label>
     ${isRobot ? routes.tabs(selected) : ""}<div class="map-options">
-    ${sample && showModules ? `<button class="featured-topic" data-nav="${mapRoute(plan, sample)}"><span>${plan === ai ? "持续目标 · Goal" : "时间分配 · TOPPRA"}</span><b>${esc(sample.reading?.question || sample.front)}</b>${icon(9)}</button>` : ""}
+    ${sample && showModules ? `<button class="featured-topic" data-nav="${mapRoute(plan, sample)}"><span>持续目标 · Goal</span><b>${esc(sample.reading?.question || sample.front)}</b>${icon(9)}</button>` : ""}
     ${showModules ? (isRobot ? "" : pathPicker(plan)) : routes.view(selected)}</div>
-    <div class="tier-filters" ${showModules ? "" : "hidden"} role="group" aria-label="按优先级筛选">${["全部", "P0", "P1"].map((p, i) => `<button data-tier="${p}" aria-pressed="${!i}">${i ? statusText(p) : p}</button>`).join("")}</div>
+    ${isRobot ? "" : `<div class="tier-filters" role="group" aria-label="按优先级筛选">${["全部", "P0", "P1"].map((p, i) => `<button data-tier="${p}" aria-pressed="${!i}">${i ? statusText(p) : p}</button>`).join("")}</div>`}
     <div class="domain-groups"></div>
     ${showModules && missing.length ? `<details class="notes"><summary>尚未归类的概念 · ${missing.length}${icon(14)}</summary>${missing.map((w) => entry(w)).join("")}</details>` : ""}
     ${appendix(plan)}</section>`;
-    let tier = "全部";
+    const filter = $(".area-filter");
+    let tier = filter && categories?.tier ? categories.tier : "全部";
+    if (filter) filter.value = tier;
     const input = $(".map-home input"),
       list = $(".domain-groups");
     function paint() {
+      if (filter) captureAreas();
       const query = input.value.trim();
       $(".map-options").hidden = !!query;
       if (isRobot) {
         $(".course-tabs").hidden = !!query;
-        $(".tier-filters").hidden = !showModules;
         if (!query && !showModules) {
           list.innerHTML = "";
           return;
@@ -253,28 +255,34 @@ export function createMapUI({
         return;
       }
       const areas = [...new Set(modules.map((m) => m.area || ""))];
-      list.innerHTML =
-        areas
-          .map(
-            (area) =>
-              `<section class="area">${area ? `<h2>${esc(area)}</h2>` : ""}<div class="domain-grid ${plan === ai ? "ai-modules" : ""}">${modules
-                .filter((m) => (m.area || "") === area)
-                .map(
-                  (
-                    m,
-                  ) => `<button class="domain-item" data-nav="${plan.route}/${m.id}">
-     <span class="row"><b><em>${m.number || m.id}</em>${esc(m.title)}</b>${icon(9)}</span>
-     ${m.question ? `<span>${esc(m.question)}</span>` : ""}
-     <small>${statusText(priorityFor(plan, m, record))} · ${countDone(plan, record, m.items)} / ${m.items.length} 项</small>
-    </button>`,
-                )
-                .join("")}</div></section>`,
-          )
-          .join("") ||
-        `<p class="no-result">这个优先级还没有模块，点「全部」查看完整目录。</p>`;
+      list.innerHTML = areas.map((area) => {
+        const group = modules.filter((m) => (m.area || "") === area);
+        const grid = `<div class="domain-grid ${plan === ai ? "ai-modules" : ""}">${group
+          .map((m) => `<button class="domain-item" data-nav="${plan.route}/${m.id}">
+            <span class="row"><b>${isRobot ? "" : `<em>${m.id}</em>`}${esc(m.title)}</b>${icon(9)}</span>
+            ${m.question ? `<span>${esc(m.question)}</span>` : ""}
+            <small>${statusText(priorityFor(plan, m, record))} · ${countDone(plan, record, m.items)} / ${m.items.length} 项</small>
+          </button>`)
+          .join("")}</div>`;
+        if (!isRobot) return `<section class="area">${grid}</section>`;
+        const hint = tier === "全部" && group[0].areaHint
+          ? group[0].areaHint
+          : group.map((m) => m.title).join("、");
+        return `<details class="robot-area" data-area="${esc(area)}" ${openAreas.has(area) ? "open" : ""}>
+          <summary><span><b>${esc(area)}</b><small>${esc(hint)}</small></span>${icon(14)}</summary>
+          ${grid}</details>`;
+      }).join("") || `<p class="no-result">这个优先级还没有模块，选择「全部模块」查看完整目录。</p>`;
     }
     paint();
-    $(".tier-filters").onclick = (e) => {
+    if (filter)
+      filter.onchange = () => {
+        tier = filter.value;
+        paint();
+      };
+    input.oninput = paint;
+    const tiers = $(".tier-filters");
+    if (!tiers) return;
+    tiers.onclick = (e) => {
       const b = e.target.closest("[data-tier]");
       if (!b) return;
       tier = b.dataset.tier;
@@ -283,7 +291,6 @@ export function createMapUI({
         .forEach((el) => el.setAttribute("aria-pressed", String(el === b)));
       paint();
     };
-    input.oninput = paint;
   }
   function moduleView(plan, mod) {
     const saved = priorityFor(plan, mod, record);
@@ -298,7 +305,7 @@ export function createMapUI({
     const books = getBooks().filter(
       (b) => b.ids.filter((id) => mod.ids?.includes(id)).length >= 2,
     );
-    main.innerHTML = `<div class="row map-up">${backButton(plan === robot ? "domains/topics" : plan.route, plan.title)}
+    main.innerHTML = `<div class="row map-up">${backButton(plan.route, mod.area || plan.title)}
     <select class="module-priority" aria-label="本模块优先级">${["P0", "P1"].map((p) => `<option value="${p}" ${p === saved ? "selected" : ""}>${statusText(p)}</option>`).join("")}</select></div>
     <div class="row map-heading"><h1>${esc(mod.title)}</h1><span>已自测 ${countDone(plan, record, mod.items)} / ${mod.items.length}</span></div>
     <div class="map-message" role="status"></div>
@@ -468,6 +475,7 @@ export function createMapUI({
   // No free-text answer or score is copied into the URL or browser history.
   function visit(target, source, route) {
     const here = location.hash.slice(1);
+    if (source?.matches(".course-tabs [aria-current]")) return true;
     if (here === target || !source) return false;
     const from = history.state?.catalogFrom;
     if (
@@ -481,8 +489,18 @@ export function createMapUI({
     }
     if (
       source.closest(".course-tabs") &&
-      ["domains", "domains/routes", "domains/topics"].includes(target)
+      ["domains", "domains/routes", "domains/tasks"].includes(target)
     ) {
+      const filter = $(".area-filter");
+      const categories = filter
+        ? { areas: captureAreas(), tier: filter.value }
+        : history.state?.categories;
+      history.replaceState({ catalogFrom: from, categories }, "", "#" + target);
+      route();
+      return true;
+    }
+    if (source.hasAttribute("data-illustration")) {
+      // Turning an illustration keeps the original search or catalogue one Back away.
       history.replaceState({ catalogFrom: from }, "", "#" + target);
       route();
       return true;
@@ -495,6 +513,7 @@ export function createMapUI({
         ) && /^(library|field|reverse)\//.test(target)
       ) &&
       !(["explore", "books", "library"].includes(here) && source.matches(".entry .practice-links button")) &&
+      !(source.closest(".field-guide") || (target === "books" && here === "explore")) &&
       !(target.startsWith("book/") && ["explore", "books"].includes(here))
     )
       return false;
@@ -515,7 +534,8 @@ export function createMapUI({
         y: scrollY,
         width: innerWidth,
         query: $(".search input")?.value || "",
-        tier: $("[data-tier][aria-pressed=true]")?.dataset.tier,
+        tier: $(".area-filter")?.value || $("[data-tier][aria-pressed=true]")?.dataset.tier,
+        areas: $(".area-filter") ? captureAreas() : [],
         open: Array.from(
           main.querySelectorAll(
             ".topic-back details,.map-foot details,.map-options details,.chapter-group,.read-evidence,.read-more,.reader-panel .notes,.search-results .entry",
@@ -542,7 +562,7 @@ export function createMapUI({
   function restoreView() {
     const left = history.state?.catalogView;
     if (!left) return;
-    if (left.tier)
+    if (left.tier && !$(".area-filter"))
       Array.from(main.querySelectorAll("[data-tier]"))
         .find((b) => b.dataset.tier === left.tier)
         ?.click();

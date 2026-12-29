@@ -4,24 +4,24 @@
 
 把工程原理，练成条件反射。
 
-[开始今日训练](https://yinzhouli123.github.io/robot-reflex/) · [图解手册](https://yinzhouli123.github.io/robot-reflex/handbook.html) · [探索词本](https://yinzhouli123.github.io/robot-reflex/#explore) · [学习记录](https://yinzhouli123.github.io/robot-reflex/#records)
+[开始今日训练](https://yinzhouli123.github.io/robot-reflex/) · [探索](https://yinzhouli123.github.io/robot-reflex/#explore) · [学习记录](https://yinzhouli123.github.io/robot-reflex/#records)
 
 夹爪换了，没人推也起拖。你先查负载估计、噪声，还是控制器？从[这个问题](https://yinzhouli123.github.io/robot-reflex/#domains/S03)开始，先做判断，再对照证据，沿着路径补齐需要的概念。
 
 ## 手机试用
 
 1. 首次联网打开[试用页](https://yinzhouli123.github.io/robot-reflex/)，等题目和插图加载完。可在 [iPhone 的 Safari](https://support.apple.com/guide/iphone/bookmark-a-website-iph42ab2f3a7/ios) 或 [Android 的 Chrome](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=zh-Hans) 中添加到主屏幕。
-2. 如果打算从主屏幕使用，请先从图标联网打开一次，等「探索」底部出现「已可离线使用」，再断网重开确认。内置题目、图解手册、知识清单和实验可离线使用。外部参考资料需要网络。
+2. 如果打算从主屏幕使用，请先从图标联网打开一次，等「探索」底部出现「已可离线使用」，再断网重开确认。内置题目、概念图解、知识清单和实验可离线使用。外部参考资料需要网络。
 3. **进度只保存在正在使用的浏览器或主屏幕应用中**。建议固定一个入口，避免无痕模式。换浏览器、设备或网址不会自动带走记录。清除网站数据会删除进度和自行导入的条目。无需登录。
 
 ## 选一种练法
 
 | 想做什么 | 从哪里开始 |
 | --- | --- |
-| 先弄懂一个概念 | [手册](https://yinzhouli123.github.io/robot-reflex/handbook.html)目录收录 263 篇机器人讲解（195 个知识点和 68 个训练概念）与 104 篇 AI 辅助工程讲解，其中 8 篇配有图解，可以连续翻页。在「探索 → 按场景查概念」里还能按 9 个场景找 45 篇精选讲解。 |
+| 先弄懂一个概念 | 在[探索](https://yinzhouli123.github.io/robot-reflex/#explore)里搜索 263 篇机器人讲解和 104 篇 AI 辅助工程讲解。探索页会记住上次阅读的文章。搜索「图解」或打开任意一篇[图解](https://yinzhouli123.github.io/robot-reflex/#library/gmo)，可在文末切换全部 8 篇图解。旧手册链接仍然可用。 |
 | 通勤练几题 | [今日](https://yinzhouli123.github.io/robot-reflex/#today)每天最多 10 题，目标约 3 分钟。选错可查看依据和下一步验证。 |
-| 正在处理具体问题 | [13 本场景词本](https://yinzhouli123.github.io/robot-reflex/#explore)按运动基础、感知与操作、系统工程分组。现场题练判断，知识点做自测，综合题换条件验证理解。相同概念共用记录。 |
-| 把知识点串成系统 | [机器人系统工程](https://yinzhouli123.github.io/robot-reflex/#domains)包括 8 个综合任务、26 条学习路径、20 个模块中的 195 个知识点和 42 道综合题。每个知识点都可先读讲解、展开算例，再按需自测。也可以下载[含完整讲解的机器人清单](Robotics-Systems-Engineering-Knowledge-Map.md)。 |
+| 正在处理具体问题 | 「探索 → [全部场景](https://yinzhouli123.github.io/robot-reflex/#books)」列出 13 本场景词本，也可以按 9 个问题查找 45 篇讲解。现场题练判断，知识点做自测，综合题换条件验证理解。相同概念共用记录。 |
+| 把知识点串成系统 | [机器人系统工程](https://yinzhouli123.github.io/robot-reflex/#domains)按本体与运动、感知与定位、规划与控制、操作与交互、具身智能、系统工程六个方向展开，保留 20 个模块、195 个知识点、[26 条学习路径](https://yinzhouli123.github.io/robot-reflex/#domains/routes)、[8 个综合任务](https://yinzhouli123.github.io/robot-reflex/#domains/tasks)和 42 道综合题。每个知识点都可先读讲解、展开算例，再按需自测。也可以下载[含完整讲解的机器人清单](Robotics-Systems-Engineering-Knowledge-Map.md)。 |
 | 对照 AI 辅助开发流程 | [AI 辅助工程](https://yinzhouli123.github.io/robot-reflex/#ai)可按 10 个模块查阅 104 篇讲解。先看[大语言模型](https://yinzhouli123.github.io/robot-reflex/#ai/001)怎么帮你读驱动，再看[任务编排](https://yinzhouli123.github.io/robot-reflex/#ai/048)如何避免漏验。自测可选，阅读不改变成绩。[离线阅读版](AI-Assisted-Engineering-Knowledge-Map.md)。 |
 | 复盘掌握情况 | [学习记录](https://yinzhouli123.github.io/robot-reflex/#records)内有[错题本](https://yinzhouli123.github.io/robot-reflex/#wrong)、[学习线](https://yinzhouli123.github.io/robot-reflex/#map)和已移出的概念。学习线按 21 个分支组织，现场判断和反向类比最近一次均答对即可点亮，到期后提示复习。 |
 | 动手验证 | 试试[双连杆可达范围](https://yinzhouli123.github.io/robot-reflex/lab.html)或[沿同一路径安排快慢](https://yinzhouli123.github.io/robot-reflex/toppra.html)。后者用简化的一维速度和加速度约束说明时间分配。 |

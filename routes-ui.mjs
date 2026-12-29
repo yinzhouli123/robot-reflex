@@ -52,13 +52,13 @@ export function createRoutes({
     path.ids.filter((id) => record.done["robot:" + id]).length;
   function tabs(selected) {
     return `<div class="course-tabs" role="group" aria-label="机器人清单视图">${[
-      ["domains", "综合任务", network.projects.size],
-      ["domains/routes", "学习路径", network.paths.size],
-      ["domains/topics", "知识点", robot.parts.size],
+      ["domains", "知识分类"],
+      ["domains/routes", "学习路径"],
+      ["domains/tasks", "综合任务"],
     ]
       .map(
-        ([hash, label, n]) =>
-          `<button data-nav="${hash}" ${selected === hash ? 'aria-current="page"' : ""}>${label} <small>${n}</small></button>`,
+        ([hash, label]) =>
+          `<button data-nav="${hash}" ${selected === hash ? 'aria-current="page"' : ""}>${label}</button>`,
       )
       .join("")}</div>`;
   }
@@ -178,7 +178,7 @@ export function createRoutes({
     };
   }
   function project(node) {
-    main.innerHTML = `<div class="row map-up">${backButton("domains", "综合任务")}<small>${esc(node.group)} · ${node.checks.length} 道判断</small></div>
+    main.innerHTML = `<div class="row map-up">${backButton("domains/tasks", "综合任务")}<small>${esc(node.group)} · ${node.checks.length} 道判断</small></div>
    <article class="route-page">
      <div class="route-lead">${diagram(node.id)}<h1>${esc(node.title)}</h1></div>
      <p class="route-intent">${esc(node.scene)}</p>

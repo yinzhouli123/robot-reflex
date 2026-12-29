@@ -114,16 +114,39 @@ async function test(browser, engine, width, height, colorScheme) {
     for (const asset of ["./", ...assets])
       assert(pkg.files.includes(asset), "not cached " + asset);
     await check();
-    await tap("nav .manual-tab");
-    await p.waitForSelector("#gmo:not([hidden])");
-
-    await tap("#next");
-    await p.waitForSelector("#toppra:not([hidden])");
-    await tap(".app-home");
-    await p.waitForSelector("#submit");
-    await tap("nav .manual-tab");
-    await p.waitForSelector("#toppra:not([hidden])");
-    await tap(".app-home");
+    const { readings } = await import("./readings.mjs");
+    const { readingRoute } = await import("./reflex.mjs");
+    const illustrations = readings.filter((c) => c.caption);
+    const nav = async (active) => {
+      assert.deepEqual(await p.locator("nav button span").allTextContents(), ["今日", "探索"]);
+      assert.equal(await p.locator("nav [aria-current]").getAttribute("data-nav"), active);
+      await check();
+    };
+    await nav("today");
+    await tap("nav [data-nav=explore]");
+    await p.waitForSelector(".scene-preview");
+    assert.equal(await p.locator(".scene-preview .volume").count(), 3);
+    await tap(".read-start");
+    await p.waitForSelector('[data-reading="gmo"] .sketch');
+    await nav("explore");
+    await tap(".illustration-pager summary");
+    assert.equal(illustrations.length, 8);
+    assert.deepEqual(
+      await p.locator(".illustration-pager details button").evaluateAll((els) => els.map((el) => el.dataset.nav)),
+      illustrations.map(readingRoute),
+    );
+    await tap(".illustration-pager > button:last-child");
+    await p.waitForSelector('[data-reading="toppra"] .sketch');
+    await tap(".book-back");
+    await p.waitForSelector('.read-start[data-nav="library/toppra"]');
+    await tap(".read-start");
+    await tap(".illustration-pager summary");
+    await tap('[data-illustration][data-nav="ai/003"]');
+    await p.waitForSelector('[data-reading="003"] .sketch');
+    await nav("explore");
+    await p.goBack();
+    await p.waitForSelector('.read-start[data-nav="ai/003"]');
+    await tap("nav [data-nav=today]");
     await p.waitForSelector("#submit");
     await tap("#theme");
     await tap(".hint summary");
@@ -182,17 +205,25 @@ async function test(browser, engine, width, height, colorScheme) {
     await tap("nav [data-nav=explore]");
     await p.waitForSelector(".bookshelf");
     await check();
+    await tap('[data-nav="books"]');
+    await p.waitForSelector(".shelf-group");
     assert.equal(await p.locator(".volume").count(), 13);
     await tap(".field-guide summary");
     assert.equal(await p.locator(".field-guide button").count(), 45);
     await tap('.field-guide button[data-nav="library/leso"]');
     await p.waitForSelector('[data-reading="leso"] .insight-box');
-    await tap("nav [data-nav=explore]");
+    await tap(".book-back");
+    await p.waitForSelector(".field-guide[open]");
+    await tap(".book-back");
+    await p.waitForSelector('.read-start[data-nav="library/leso"]');
     await p.fill(".search input", "TOPPRA");
     await tap(".search-results .read-jump");
     await p.waitForSelector('[data-reading="toppra"]');
     await check();
-    await tap("nav [data-nav=explore]");
+    await tap(".book-back");
+    await p.waitForSelector(".search-results .read-jump");
+    assert.equal(await p.inputValue(".search input"), "TOPPRA");
+    await p.fill(".search input", "");
     await tap('[data-nav="book/collision"]');
     await tap("[data-book-tab=concepts]");
     await tap(".point-row");
@@ -229,27 +260,49 @@ async function test(browser, engine, width, height, colorScheme) {
     await check();
     const savedAI = () => p.evaluate(() => localStorage["reflex.knowledge.v1"]);
     const beforeReading = await savedAI();
-    await tap("nav .manual-tab");
-    await tap("nav .index");
-    await tap(".robot-catalog > summary");
-    const robotLinks = await p.locator(".robot-catalog a").evaluateAll((els) =>
-      els.map((el) => el.hash),
-    );
-    const { readings } = await import("./readings.mjs");
-    const { readingRoute } = await import("./reflex.mjs");
-    const expected = readings.filter((r) => r.domain === "机器人");
-    assert.equal(robotLinks.length, 263);
-    assert.deepEqual(robotLinks.sort(), expected.map((r) => "#" + readingRoute(r)).sort());
-    assert.equal(await p.locator(".robot-catalog .named-reading small").count(), 4);
-    await tap('.robot-catalog details:has([href="./#domains/R050"]) summary');
-    await tap('.robot-catalog a[href="./#domains/R050"]');
+    for (const item of illustrations) {
+      await p.goto(host.url + "handbook.html#" + item.id);
+      await p.waitForSelector(`[data-reading="${item.id}"] .sketch`);
+      assert.equal(p.url(), host.url + "#" + readingRoute(item));
+      await nav("explore");
+    }
+    await p.goto(host.url + "handbook.html#S03");
+    await p.waitForSelector(".read-evidence");
+    await nav("explore");
+    await tap("nav [data-nav=explore]");
+    await tap('.plan-jump[data-nav=domains]');
+    await p.waitForSelector(".robot-area");
+    const areas = require("./domains.json");
+    assert.deepEqual(await p.locator(".robot-area summary b").allTextContents(), areas.map((a) => a.title));
+    assert.equal(await p.locator(".robot-area[open]").count(), 0);
+    const robotLinks = await p.locator(".robot-area .domain-item").evaluateAll((els) => els.map((el) => el.dataset.nav));
+    assert.deepEqual(robotLinks, areas.flatMap((a) => a.domains.map((m) => "domains/" + m.id)));
+    const robotArticles = areas.flatMap((a) => a.domains.flatMap((m) => m.items.map((i) => "domains/" + i.id)))
+      .concat(cards.map((c) => "library/" + c.id));
+    assert.equal(robotArticles.length, 263);
+    assert.deepEqual(robotArticles.sort(), readings.filter((r) => r.domain === "机器人").map(readingRoute).sort());
+    await check();
+    await p.selectOption(".area-filter", "P1");
+    await tap('.robot-area[data-area="感知与定位"] > summary');
+    await tap('[data-nav="domains/navigation"]');
+    await p.waitForSelector(".module-priority");
+    await tap(".map-up .book-back");
+    await p.waitForSelector('.robot-area[data-area="感知与定位"][open]');
+    assert.equal(await p.inputValue(".area-filter"), "P1");
+    await p.selectOption(".area-filter", "全部");
+    await p.fill(".map-home input", "R050");
+    await tap('[data-nav="domains/R050"]');
     await p.waitForSelector('[data-reading="R050"]');
     await tap(".reading .read-more summary");
     assert.match(await p.innerText(".reading"), /14 cm/);
     await check();
-    await tap("nav .manual-tab");
-    await tap("nav .index");
-    await tap("dialog .ai-catalog");
+    await p.goBack();
+    await p.waitForSelector('.map-home [data-nav="domains/R050"]');
+    assert.equal(await p.inputValue(".map-home input"), "R050");
+    await p.fill(".map-home input", "");
+    await p.waitForSelector('.robot-area[data-area="感知与定位"][open]');
+    await tap("nav [data-nav=explore]");
+    await tap(".plan-jump[data-nav=ai]");
     await p.waitForSelector(".map-home");
     assert.equal(await p.locator(".domain-item").count(), 10);
     await p.fill(".map-home input", "LLM");

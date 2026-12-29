@@ -474,6 +474,13 @@ assertEqualSet(
   allMapped,
   seeds.map((w) => w.id),
 );
+assert.deepEqual(areas.map((area) => area.title), [
+  "本体与运动", "感知与定位", "规划与控制", "操作与交互", "具身智能", "系统工程",
+]);
+assert(areas.every((area) => area.hint && area.domains.length));
+assert(areas[1].domains.some((m) => m.id === "navigation"));
+assert(areas[3].domains.some((m) => m.id === "interaction"));
+assertUnique(areas.flatMap((area) => area.domains.map((m) => m.id)));
 assert.equal(areas.flatMap((area) => area.domains).length, 20);
 console.log("词本引用、跨本进度、题库更新、20 个模块覆盖与无重复计数通过");
 const r1 = {

@@ -90,7 +90,7 @@ async function jump(page, area) {
   const local = ["records", "wrong", "map", "paused"].includes(area);
   await page.click(local ? "#streak" : "nav [data-nav=explore]");
   await page.waitForSelector(local ? ".mastery" : ".bookshelf");
-  if (["records", "books", "explore"].includes(area)) return;
+  if (["records", "explore"].includes(area)) return;
   await page.click(`main [data-nav="${area}"]`);
   await page.waitForSelector(
     {
@@ -98,14 +98,15 @@ async function jump(page, area) {
       wrong: ".list",
       library: "#add",
       ai: ".map-home",
-      domains: ".system-card",
+      domains: ".robot-area",
+      books: ".shelf-group",
       paused: ".list",
     }[area],
   );
   await page.waitForFunction((area) => location.hash === "#" + area, area);
   if (area === "domains") {
-    await page.click('.course-tabs [data-nav="domains/topics"]');
-    await page.waitForSelector(".domain-item");
+    assert.equal(await page.locator(".robot-area").count(), 6);
+    assert.equal(await page.locator(".robot-area[open]").count(), 0);
   }
 }
 
@@ -276,8 +277,8 @@ async function daily(b) {
   assert(!after.wrong);
   assert.equal(previous.due, after.due);
   await jump(page, "domains");
-  await page.waitForSelector(".domain-item");
   assert.equal(await page.locator(".domain-item").count(), 20);
+  await page.click('.robot-area[data-area="感知与定位"] > summary');
   await fits(page);
   await page.click("[data-nav='domains/perception']");
   await page.waitForSelector(".roadmap");
@@ -293,6 +294,8 @@ async function daily(b) {
   );
   assert.equal(await page.locator("[data-id=wheel-odometry]").count(), 1);
   await page.click(".book-back");
+  await page.waitForSelector('.robot-area[data-area="感知与定位"][open]');
+  await page.click('.robot-area[data-area="本体与运动"] > summary');
   await page.click("[data-nav='domains/body']");
   await page.waitForSelector(".roadmap");
   assert((await page.innerText(".roadmap")).includes("减速器"));
@@ -403,6 +406,7 @@ async function daily(b) {
   await page.waitForSelector(".challenge");
   await page.click(".round-head .back");
   await page.waitForSelector('[data-reading="jitter"]');
+  assert.equal(await page.locator('.single-head [data-nav="library"]').count(), 1);
   await page.click(".single-head .book-back");
   await page.waitForSelector('.entry[data-id="jitter"][open] .principle[open]');
   assert.equal(await page.inputValue(".search input"), "公交");
@@ -898,10 +902,13 @@ async function catalogAndRecords(b) {
   const page = await open(b, 390, 844, "#explore");
   const baseData = await state(page);
   const selectors = ["explore", "today"];
-  assert.equal(await page.locator("nav button").count(), 3);
+  assert.equal(await page.locator("nav button").count(), 2);
+  assert.equal(await page.locator(".scene-preview .volume").count(), 3);
   for (const key of selectors)
     assert.equal(await page.locator(`nav [data-nav=${key}]`).count(), 1);
   assert.equal(await page.locator(".plan-jump").count(), 2);
+  await page.fill(".search input", "图解");
+  assert.equal(await page.locator(".search-results .read-jump").count(), 8);
   for (const [q, expected] of [
     ["MCP", "ai/012"],
     ["031", "ai/031"],
@@ -944,6 +951,10 @@ async function catalogAndRecords(b) {
     if (plan === "domains") await jump(page, "domains");
     for (const mod of mods) {
       const id = mod.id;
+      if (plan === "domains") {
+        const area = page.locator(`.robot-area:has([data-nav="domains/${id}"])`);
+        if (!(await area.evaluate((el) => el.open))) await area.locator("summary").click();
+      }
       await page.click(`.domain-item[data-nav="${plan}/${id}"]`);
       await page.waitForSelector(".topic-list");
       assert.equal(
@@ -966,7 +977,8 @@ async function catalogAndRecords(b) {
     }
   }
   assert.deepEqual(await details(), {});
-  await page.click(".featured-topic");
+  await page.fill(".map-home input", "R018");
+  await page.click('[data-nav="domains/R018"]');
   await page.waitForSelector('[data-topic="robot:R018"]');
   assert(!(await page.locator(".topic-back").isVisible()));
   await page.waitForSelector('[data-reading="R018"] .insight-box');
@@ -1429,16 +1441,22 @@ async function course(browser) {
     await fits(page);
   };
   await tap('[data-nav="domains"]');
+  await page.waitForSelector(".robot-area");
+  await page.selectOption(".area-filter", "P0");
+  await tap('.robot-area[data-area="操作与交互"] summary');
+  await tap('.course-tabs [data-nav="domains/tasks"]');
   await page.waitForSelector(".system-card");
   assert.equal(await page.locator(".system-card").count(), projects.length);
   await tap('.course-tabs [data-nav="domains/routes"]');
   assert.equal(await page.locator(".route-ref").count(), paths.length);
   await checkText();
-  await tap('.course-tabs [data-nav="domains/topics"]');
   await tap('.course-tabs [data-nav="domains"]');
+  await page.waitForSelector('.robot-area[data-area="操作与交互"][open]');
+  assert.equal(await page.inputValue(".area-filter"), "P0");
   await tap(".map-up .book-back");
   await hash("explore");
-  await page.waitForSelector(".bookshelf");
+  await tap('[data-nav="books"]');
+  await page.waitForSelector(".shelf-group");
   for (const [i, b] of books.entries()) {
     await page.setViewportSize(
       [
@@ -1520,7 +1538,9 @@ async function course(browser) {
     await tap(".book-back");
     await page.waitForSelector(".bookshelf");
   }
-  await tap('[data-nav="domains"]');
+  await tap('nav [data-nav="explore"]');
+  await tap('.plan-jump[data-nav="domains"]');
+  await tap('.course-tabs [data-nav="domains/tasks"]');
   await tap('[data-nav="domains/S03"]');
   await tap('[data-nav="domains/L09/S03"]');
   await page.waitForSelector("[data-station]");

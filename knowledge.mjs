@@ -29,7 +29,7 @@ export const moduleKey = (plan, module) => plan.id + ":module:" + module.id;
 export function makeMap(meta, groups) {
   if (!meta) return null;
   const source = groups
-    ? groups.flatMap((g) => g.domains.map((m) => ({ ...m, area: g.title })))
+    ? groups.flatMap((g) => g.domains.map((m) => ({ ...m, area: g.title, areaHint: g.hint })))
     : meta.modules;
   const modules = source?.map((m) => ({
     ...m,
@@ -89,7 +89,7 @@ export function searchMap(plan, query) {
     if (fields.includes(term)) exact.push(hit);
     else if (fields.some((name) => name.includes(term))) names.push(hit);
     else if (
-      [item.front, item.practice, item.reading?.question, item.scenario, mod.title, mod.question].some((x) =>
+      [item.front, item.practice, item.reading?.question, item.scenario, mod.area, mod.title, mod.question].some((x) =>
         normalize(x).includes(term),
       )
     )

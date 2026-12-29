@@ -1136,3 +1136,55 @@ main.collection:has(.route-page) {
     font-size: 21px;
   }
 }
+
+/* Six robot topics open in place. Search still looks inside every module. */
+.area-filter {
+  flex: none;
+  color: var(--brand);
+  background: var(--paper);
+  border: 0;
+  border-radius: 0;
+  min-height: 44px;
+  padding: 0;
+  font: 500 14px var(--font);
+  cursor: pointer;
+}
+.map-home:has(.area-filter) .course-tabs { margin: 16px 0 12px }
+.domain-groups:has(.robot-area) { gap: 0 }
+.robot-area { border-bottom: 1px solid var(--line) }
+.robot-area > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 2px;
+  cursor: pointer;
+}
+.robot-area > summary::-webkit-details-marker { display: none }
+.robot-area > summary b { display: block; font: 700 19px/1.45 var(--serif) }
+.robot-area > summary small { display: block; margin-top: 3px; color: var(--muted); font: 400 14px/1.55 var(--font) }
+.robot-area > summary svg { flex: none; width: 18px; color: var(--brand) }
+.robot-area[open] > summary b { color: var(--brand) }
+.robot-area[open] > summary svg { transform: rotate(180deg) }
+.robot-area[open] > summary small { display: none }
+.robot-area .domain-grid { margin-bottom: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.robot-area .domain-item { border-radius: 6px; background: var(--wash); border: none }
+@media (hover: hover) {
+  .robot-area > summary:hover b, .robot-area .domain-item:hover b { color: var(--brand) }
+}
+@media (max-width: 800px) {
+  .robot-area > summary { padding: 13px 0 }
+  .robot-area > summary b { font-size: 18px }
+  .robot-area > summary small { font-size: 13px }
+  .robot-area .domain-grid { grid-template-columns: 1fr; gap: 6px; margin-bottom: 12px }
+  .robot-area .domain-item { padding: 13px 12px; gap: 6px }
+  .robot-area .domain-item b { font-size: 16px }
+  .robot-area .domain-item > span:nth-child(2) { font-size: 14px }
+  .robot-area .domain-item small { font-size: 12px }
+}
+@media (max-width: 365px) {
+  .area-filter { font-size: 13px }
+  .robot-area .domain-item b { font-size: 15px }
+  .robot-area .domain-item { padding-inline: 10px }
+}

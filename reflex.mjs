@@ -85,7 +85,7 @@ export function readingLink(id) {
   if (!c) return "";
   const route = readingRoute(c);
   return `<button class="read-jump${route.startsWith("library/") ? "" : " map-topic"}" data-nav="${route}">
-    <small>${esc(c.module)} · 概念讲解</small><b>${esc(c.question)}</b><span>${esc(title(c))}</span></button>`;
+    <small>${esc(c.module)} · ${c.caption ? "图解" : "概念讲解"}</small><b>${esc(c.question)}</b><span>${esc(title(c))}</span></button>`;
 }
 function title(c) {
   const badge = labels.get(c.id);

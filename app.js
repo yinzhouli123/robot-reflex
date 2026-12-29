@@ -2,6 +2,7 @@ import {
   explain,
   matchReading,
   readingLink,
+  readingRoute,
   collisionEntry,
   bandsClue,
 } from "./reflex.mjs";
@@ -170,7 +171,7 @@ const pageNames = {
   map: "学习线",
   ai: "AI 辅助工程",
   domains: "机器人系统工程",
-  library: "全部概念",
+  library: "训练概念",
   wrong: "错题本",
   records: "学习记录",
 };
@@ -292,34 +293,41 @@ main.addEventListener("click", (e) => {
 });
 
 const guideKey = "reflex.reader.chapter";
-const resumeId = () => {
+const illustrations = readings.filter((c) => c.caption);
+
+function readingSpotlight() {
+  let last;
   try {
     const id = localStorage.getItem(guideKey);
-    return [
-      "gmo",
-      "toppra",
-      "hysteresis",
-      "continuous-collision",
-      "R001",
-      "003",
-      "031",
-      "043",
-    ].includes(id)
-      ? id
-      : "";
-  } catch {
-    return "";
-  }
-};
-function guideUrl() {
-  const id = resumeId();
-  return "handbook.html" + (id ? "#" + id : "");
-}
-function openGuide() {
-  try {
-    sessionStorage.setItem("reflex.reader.from", location.hash || "#today");
+    last = readings.find((c) => c.id === id);
   } catch {}
-  location.href = guideUrl();
+  const item = last || illustrations[0];
+  return `<button class="read-start" data-nav="${readingRoute(item)}">
+    <span><small>${last ? "继续阅读" : "精选图解"} · ${esc(item.short)}</small>
+    <b>${esc(item.question)}</b></span>${icon(9)}</button>`;
+}
+
+function readingTools() {
+  const reading = main.querySelector("[data-reading]");
+  if (!reading) return;
+  const id = reading.dataset.reading;
+  try {
+    localStorage.setItem(guideKey, id);
+  } catch {}
+  const i = illustrations.findIndex((c) => c.id === id);
+  // A learning path already provides its own previous and next steps.
+  if (i < 0 || main.querySelector(".path-position")) return;
+  const n = illustrations.length;
+  const link = (item, label) =>
+    `<button data-illustration data-nav="${readingRoute(item)}" ${item.id === id ? 'aria-current="page"' : ""}>${esc(label)}</button>`;
+  main.insertAdjacentHTML("beforeend", `
+    <div class="illustration-pager" role="group" aria-label="图解翻页">
+      ${link(illustrations[(i + n - 1) % n], "← 上一篇")}
+      <details><summary>图解 ${i + 1} / ${n} ${icon(14)}</summary>
+        <div>${illustrations.map((item) => link(item, /^[A-Z]+$/.test(item.short) ? item.short + " · " + item.name : item.short)).join("")}</div>
+      </details>
+      ${link(illustrations[(i + 1) % n], "下一篇 →")}
+    </div>`);
 }
 window.addEventListener("pageshow", (event) => {
   if (!event.persisted) return;
@@ -327,8 +335,6 @@ window.addEventListener("pageshow", (event) => {
     const recent = localStorage.getItem("mode");
     if (recent) theme(recent === "dark");
   } catch {}
-  const a = document.querySelector(".book-guide-link");
-  if (a) a.href = guideUrl();
 });
 function init() {
   day = date();
@@ -461,13 +467,6 @@ function render(focus) {
         `<button data-nav="${key}" ${key === section ? 'aria-current="page" class="active"' : ""}>${icon(i)}<span>${name}</span></button>`,
     )
     .join("");
-  const readerButton = document.createElement("button");
-  readerButton.className = "manual-tab";
-  readerButton.type = "button";
-  readerButton.innerHTML =
-    '<svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" fill="none" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></svg><span>手册</span>';
-  readerButton.onclick = openGuide;
-  $("nav").insertBefore(readerButton, $("nav").lastElementChild);
   let count = 0,
     k = state.days.includes(day) ? 0 : 1;
   while (state.days.includes(date(-k++))) count++;
@@ -484,6 +483,7 @@ function render(focus) {
     maps.restoreView();
   } else {
     browse(focus);
+    readingTools();
     if (["domains", "ai", "books", "library"].includes(page))
       maps.restoreView();
   }
@@ -941,7 +941,7 @@ function finish() {
       ? '<button data-nav="map" class="secondary">返回学习线</button><button id="another" class="primary">再练一组</button>'
       : `<button class="primary" data-nav="map">返回学习线 ${icon(9)}</button>`
     : currentBook
-      ? `${single ? "" : '<button class="secondary" data-nav="explore">换一本</button>'}<button class="primary" data-nav="book/${currentBook.id}">${!single && progress.todo.length ? "回词本补练" : "返回词本"} ${icon(9)}</button>`
+      ? `${single ? "" : '<button class="secondary" data-nav="books">换一本</button>'}<button class="primary" data-nav="book/${currentBook.id}">${!single && progress.todo.length ? "回词本补练" : "返回词本"} ${icon(9)}</button>`
       : single
         ? `<button data-nav="${singleReturn(s.ids[0])}" class="primary">${fromRecords() ? "返回学习记录" : "返回概念卡"}</button>`
         : s.mode === "branch"
@@ -1000,11 +1000,11 @@ function bookMeter(book) {
   <span>现场题${passed === total ? "已完成" : " " + passed + " / " + total}</span></span>`;
 }
 
-function shelfEntry(b) {
+function shelfEntry(b, preview = false) {
   const { topics, questions } = maps.bookCounts(b);
   return `<button class="volume" data-nav="book/${b.id}">
   ${cover(b)}<span class="book-topic"><b>${esc(b.title)}</b><span>${esc(b.id === "collision" ? "仿真能通过，为什么还会撞？" : b.question)}</span></span>
-  <span class="volume-data">${bookMeter(b)}<small>${topics ? `${topics} 个知识点 · ${questions} 道综合题` : ""}</small></span>${icon(9)}</button>`;
+  ${preview ? "" : `<span class="volume-data">${bookMeter(b)}<small>${topics ? `${topics} 个知识点 · ${questions} 道综合题` : ""}</small></span>`}${icon(9)}</button>`;
 }
 function bookshelf() {
   const groups = [...new Set(books.map((b) => b.shelf || "其他"))];
@@ -1013,7 +1013,7 @@ function bookshelf() {
       (g) =>
         `<section class="shelf-group"><h3>${esc(g)}</h3><div class="shelf-books">${books
           .filter((b) => (b.shelf || "其他") === g)
-          .map(shelfEntry)
+          .map((b) => shelfEntry(b))
           .join("")}</div></section>`,
     )
     .join("")}</section>`;
@@ -1046,7 +1046,7 @@ function bookDetail(book) {
         ? `补练 ${plan.ids.length} 题`
         : `开始练 ${total} 题`;
   main.innerHTML = `<section class="book-detail">
- <button data-nav="explore" class="book-back">${icon(17)}探索</button>
+ ${maps.backButton("books", "全部场景")}
  <div class="volume-head">${cover(book)}
    <div><h1>${esc(book.title)}</h1><p>${esc(book.goal)}</p>${bookMeter(book)}</div>
  </div>
@@ -1095,29 +1095,43 @@ function results(cards) {
     `<p class="no-result">没找到相关概念，试试更短的关键词。</p>`
   );
 }
-function explore() {
-  main.innerHTML = `<div class="row collection-head explore-head"><h1>探索</h1>
-  <button class="text-link" data-nav="library">${words.length} 张训练卡 ${icon(9)}</button></div>
-  ${searchBox()}
-  <div class="explore-home">
-    ${collisionEntry()}
-    <a class="book-guide-link" href="${guideUrl()}">概念手册 <span>${readings.length} 篇讲解 · 含 8 篇图解 →</span></a>
-    <details class="field-guide"><summary>按场景查概念 <small>9 个场景 · 45 篇</small></summary>${guideSections()}</details>
-    ${maps.gateways()}
-    <div class="row shelf-title"><h2>场景词本</h2>
-     <small>${books.length} 本</small>
-    </div>
-    ${books.length ? bookshelf() : '<p class="no-result">暂无可用词本</p>'}
-  </div>
-  <div class="list search-results"></div><p class="offline-info">已可离线使用 · 进度保存在本机</p>`;
+function allScenes() {
+  main.innerHTML = `${maps.backButton("explore", "返回探索")}
+    <div class="row collection-head"><h1>全部场景</h1></div>
+    <details class="field-guide"><summary>按问题查概念</summary>${guideSections()}</details>
+    ${bookshelf()}`;
   try {
     fieldPanel().open =
       sessionStorage.getItem("reflex.reader.panel") === "open";
   } catch {}
+}
+
+function explore() {
+  const preview = ["collision", "drag", "grasp"]
+    .map((id) => books.find((b) => b.id === id))
+    .filter(Boolean);
+  main.innerHTML = `<div class="row collection-head explore-head"><h1>探索</h1>
+  <button class="text-link" data-nav="library">训练概念 ${icon(9)}</button></div>
+  ${searchBox()}
+  <div class="explore-home">
+    ${readingSpotlight()}
+    ${maps.gateways()}
+    <div class="row shelf-title"><h2>从问题出发</h2>
+      <button class="text-link" data-nav="books">全部场景 ${icon(9)}</button>
+    </div>
+    <section class="bookshelf scene-preview" aria-label="推荐场景">
+      ${preview.map((b) => shelfEntry(b, true)).join("")}
+    </section>
+  </div>
+  <div class="list search-results"></div><p class="offline-info">已可离线使用 · 进度保存在本机</p>`;
   $(".search input").oninput = (e) => {
     const term = e.target.value.trim();
     $(".explore-home").hidden = !!term;
 
+    if (term === "图解") {
+      $(".search-results").innerHTML = illustrations.map((c) => readingLink(c.id)).join("");
+      return;
+    }
     const match = term && matchReading(term);
     const prompts = term ? maps.search(term, match) : "";
     const hits = term ? searchCards(words, term) : [];
@@ -1210,7 +1224,7 @@ function studyRecords(focus) {
 function browse(focus) {
   if (page === "domains" || page === "ai")
     return maps.show(page === "ai" ? aiPlan : robotPlan, focus);
-  if (page === "books") return explore();
+  if (page === "books") return location.hash === "#books" ? allScenes() : explore();
   if (page === "records") return studyRecords(focus);
   if (page === "map") return learningLines.show();
   const library = page === "library",
@@ -1218,11 +1232,15 @@ function browse(focus) {
   const selected = library && focus && word(focus);
   const back =
     library && !pausedView
-      ? maps.backButton("explore", "探索")
+      ? maps.backButton("explore", "返回探索")
       : `<button data-nav="records" class="book-back">${icon(17)}学习记录</button>`;
-  if (selected && explain(selected.id)) {
-    main.innerHTML = `<div class="row single-head">${back}<button data-nav="library" class="text-link">全部概念 ${icon(9)}</button></div>
-    <article class="panel reader-panel">${explain(selected.id)}
+  const libraryLink = history.state?.catalogFrom === "library"
+    ? ""
+    : `<button data-nav="library" class="text-link">训练概念 ${icon(9)}</button>`;
+  const reading = selected && explain(selected.id);
+  if (reading) {
+    main.innerHTML = `<div class="row single-head">${back}${libraryLink}</div>
+    <article class="panel reader-panel">${reading}
       <div class="read-practice">
       ${selected.field ? `<button class="secondary" data-nav="field/${selected.id}">练现场题 ${icon(9)}</button>` : ""}
       ${selected.reverse ? `<button class="secondary" data-nav="reverse/${selected.id}">反向类比 ${icon(18)}</button>` : ""}
@@ -1233,7 +1251,7 @@ function browse(focus) {
   }
   if (selected) {
     noteView(selected);
-    main.innerHTML = `<div class="row single-head">${back}<button data-nav="library" class="text-link">全部概念 ${icon(9)}</button></div>
+    main.innerHTML = `<div class="row single-head">${back}${libraryLink}</div>
      <section class="single-concept panel">${entry(selected, "", true)}</section>`;
     return;
   }
@@ -1740,13 +1758,6 @@ function guideSections() {
     )
     .join("");
 }
-document.addEventListener("click", (e) => {
-  if (e.target.closest(".book-guide-link") && !e.metaKey && !e.ctrlKey) {
-    e.preventDefault();
-    openGuide();
-  }
-});
-
 init();
 route();
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
@@ -1761,7 +1772,7 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
           const keys = await caches.keys();
           if (keys.some((key) => key.startsWith("rr-blue:" + base + ":"))) {
             const cached = await caches.match(
-              new URL("handbook.html", base).href,
+              new URL("readings.mjs", base).href,
             );
             if (cached) document.documentElement.dataset.offline = "ready";
           }
